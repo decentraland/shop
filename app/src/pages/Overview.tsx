@@ -285,6 +285,18 @@ export function Overview() {
   // Empty on purpose when a campaign ships artwork that carries its own headline; see the render below.
   const heroTitle = campaignHero ? campaignHero.title : t('overview.heroTitle')
 
+  // Where the campaign's button leads, and so where a click anywhere on its artwork leads too.
+  const heroLink = campaignHero?.cta && !isIapMode() ? campaignHero.cta : null
+
+  function trackHeroClick() {
+    if (!campaignHero) return
+    track('Shop Clicked Banner', {
+      slot: CAMPAIGN_HERO_SLOT,
+      banner_id: campaignHero.bannerId,
+      campaign: campaignHero.campaignName
+    })
+  }
+
   function renderHeroCta() {
     // Hidden inside the iOS web view, where the Shop may not sell credits at all. That covers a campaign's
     // button too: its destination is free text an editor typed, and a seasonal drop most often points at
@@ -301,13 +313,7 @@ export function Overview() {
           {...campaignCtaLink(campaignHero.cta)}
           variant="red"
           data-testid="hero-campaign-cta"
-          onClick={() =>
-            track('Shop Clicked Banner', {
-              slot: CAMPAIGN_HERO_SLOT,
-              banner_id: campaignHero.bannerId,
-              campaign: campaignHero.campaignName
-            })
-          }
+          onClick={trackHeroClick}
         >
           {campaignHero.cta.label}
         </S.HeroCampaignCta>
@@ -380,7 +386,18 @@ export function Overview() {
             {/* No scrim over this banner: the artwork carries its own left-to-right darkening (a
                 multiply-blended gradient in the Figma source), so the separate scrim layer stacked a second
                 one on top and took the left half of the image to near-black. */}
-            <S.HeroInner data-cta-side={isIapMode() ? undefined : campaignHero?.cta?.desktopSide}>
+            {heroLink ? (
+              // For pointer and touch only: the button stays the one link a keyboard or a screen reader
+              // meets, so the destination is not announced twice.
+              <S.HeroArtLink
+                {...campaignCtaLink(heroLink)}
+                aria-hidden
+                tabIndex={-1}
+                data-testid="hero-campaign-link"
+                onClick={trackHeroClick}
+              />
+            ) : null}
+            <S.HeroInner data-cta-side={heroLink?.desktopSide} data-over-link={heroLink ? '' : undefined}>
               {/* A campaign that ships NO title has its headline in the artwork — seasonal banners carry it as
                   lettering, not as a font we could set — so nothing is drawn over it. The Shop's own default
                   is for when there is no campaign at all, not for one that deliberately left the field blank;

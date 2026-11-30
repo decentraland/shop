@@ -59,6 +59,14 @@ export const HeroCta = styled(Button)`
 // A campaign's button in the same box, on the flat red: the orange gradient is reserved for buying credits.
 export const HeroCampaignCta = styled(Button)`
   ${heroCtaBox};
+  pointer-events: auto;
+`
+
+// Spans the whole banner under the copy, so a click anywhere on the artwork goes where its button goes.
+export const HeroArtLink = styled.a`
+  position: absolute;
+  inset: 0;
+  z-index: 2;
 `
 
 // The page scopes an override of the shared rail (RecentlyViewed / FollowedCreators render Row.Track,
@@ -261,6 +269,11 @@ export const HeroInner = styled.div`
   ${media.maxWidth('mobile')} {
     align-items: center;
     text-align: center;
+  }
+
+  /* A headline over the banner-wide link lets the click through to it; the button keeps its own. */
+  &[data-over-link] {
+    pointer-events: none;
   }
 
   /* For artwork whose lettering fills the left, leaving its free space on the right. */
