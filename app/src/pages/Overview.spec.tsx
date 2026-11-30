@@ -46,6 +46,12 @@ vi.mock('~/components/FollowedCreatorsRow', () => ({ FollowedCreatorsRow: () => 
 const { useCampaignHero } = vi.hoisted(() => ({ useCampaignHero: vi.fn(() => null) }))
 vi.mock('~/hooks/useCampaignHero', () => ({ useCampaignHero }))
 
+const iap = vi.hoisted(() => ({ on: false }))
+vi.mock('~/lib/iap', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/lib/iap')>()),
+  isIapMode: () => iap.on
+}))
+
 // The seasonal event, which takes the top rail over from Trending while it runs. How "running" is decided
 // is `useRunningCampaign`'s own spec; here it is just an answer.
 type Running = { label: string; contracts: string[]; items: string[]; contractsPending: boolean }
@@ -177,6 +183,7 @@ async function lastTrendingCall() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  iap.on = false
   useCampaignHero.mockReturnValue(null)
   useRunningCampaign.mockReturnValue(null)
   useCampaign.mockReturnValue({ campaign: undefined, isPending: false, isError: false })
@@ -669,6 +676,15 @@ describe('the home hero', () => {
       renderOverview()
 
       expect(screen.getByTestId('hero-campaign-cta').parentElement).toHaveAttribute('data-cta-side', 'right')
+    })
+
+    it('should leave the headline where it is when the iOS app hides the CTA', () => {
+      iap.on = true
+      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, desktopSide: 'right' } } as never)
+      renderOverview()
+
+      expect(screen.queryByTestId('hero-campaign-cta')).not.toBeInTheDocument()
+      expect(screen.getByTestId('hero-title').parentElement).not.toHaveAttribute('data-cta-side')
     })
 
     it('should show no CTA at all when the campaign ships none', () => {
