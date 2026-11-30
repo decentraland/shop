@@ -296,13 +296,13 @@ export function Overview() {
     if (campaignHero) {
       if (!campaignHero.cta) return null
       return (
-        // An anchor rather than a router Link: the destination is a whole URL an editor typed, and a
-        // campaign usually points somewhere outside this app. It is also what the marketplace does with
-        // the same field.
-        <S.HeroCta
-          as="a"
-          href={campaignHero.cta.href}
-          variant="primary"
+        // A CMS button carries a whole URL an editor typed, usually outside this app, so it stays a plain
+        // anchor. A route inside the Shop goes through the router, which adds the basename and keeps state.
+        <S.HeroCampaignCta
+          {...(campaignHero.cta.href.startsWith('/')
+            ? { as: Link, to: campaignHero.cta.href }
+            : { as: 'a', href: campaignHero.cta.href })}
+          variant="red"
           data-testid="hero-campaign-cta"
           onClick={() =>
             track('Shop Clicked Banner', {
@@ -313,7 +313,7 @@ export function Overview() {
           }
         >
           {campaignHero.cta.label}
-        </S.HeroCta>
+        </S.HeroCampaignCta>
       )
     }
 
@@ -383,7 +383,7 @@ export function Overview() {
             {/* No scrim over this banner: the artwork carries its own left-to-right darkening (a
                 multiply-blended gradient in the Figma source), so the separate scrim layer stacked a second
                 one on top and took the left half of the image to near-black. */}
-            <S.HeroInner>
+            <S.HeroInner data-cta-side={campaignHero?.cta?.desktopSide}>
               {/* A campaign that ships NO title has its headline in the artwork — seasonal banners carry it as
                   lettering, not as a font we could set — so nothing is drawn over it. The Shop's own default
                   is for when there is no campaign at all, not for one that deliberately left the field blank;

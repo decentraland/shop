@@ -182,7 +182,8 @@ describe('useCampaignHero', () => {
 
       expect(renderHook(() => useCampaignHero(SLOT)).result.current?.cta).toEqual({
         label: 'Shop the drop',
-        href: 'https://decentraland.org/shop/event'
+        href: 'https://decentraland.org/shop/event',
+        desktopSide: 'left'
       })
     })
 
@@ -206,11 +207,11 @@ describe('useCampaignHero', () => {
       const hero = renderHook(() => useCampaignHero(SLOT)).result.current
 
       expect(hero).toMatchObject({
-        title: 'Jolly Days: get your backpack ready',
+        title: 'JollyDays: get your backpack ready',
         titleInArt: true,
         desktopImage: campaignHeroArt('holidays', 'en')?.desktop,
         mobileImage: campaignHeroArt('holidays', 'en')?.mobile,
-        cta: null
+        cta: { label: 'Explore collection', href: '/event', desktopSide: 'right' }
       })
     })
 

@@ -585,7 +585,7 @@ describe('the home hero', () => {
     title: 'Halloween is here',
     desktopImage: 'https://cms-images.decentraland.org/wide.png',
     mobileImage: 'https://cms-images.decentraland.org/square.png',
-    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event' },
+    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', desktopSide: 'left' },
     bannerId: 'banner-1',
     campaignName: 'Halloween 2026'
   }
@@ -651,6 +651,21 @@ describe('the home hero', () => {
       expect(cta).toHaveAttribute('href', campaignHero.cta.href)
       expect(cta.textContent).toBe('Shop the drop')
       expect(screen.queryByTestId('hero-credits-cta')).not.toBeInTheDocument()
+    })
+
+    it('should keep an in-app destination inside the app rather than reloading the page', () => {
+      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, href: '/event' } } as never)
+      renderOverview()
+
+      // The router takes the click over, which is what keeps the Shop's state across it.
+      expect(fireEvent.click(screen.getByTestId('hero-campaign-cta'))).toBe(false)
+    })
+
+    it('should put the CTA on the side of the artwork that leaves room for it', () => {
+      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, desktopSide: 'right' } } as never)
+      renderOverview()
+
+      expect(screen.getByTestId('hero-campaign-cta').parentElement).toHaveAttribute('data-cta-side', 'right')
     })
 
     it('should show no CTA at all when the campaign ships none', () => {

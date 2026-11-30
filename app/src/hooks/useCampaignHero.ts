@@ -16,8 +16,8 @@ export type CampaignHero = {
   /** The wide artwork, and the phone composition. */
   desktopImage: string
   mobileImage: string
-  /** The banner's call to action, or `null` when the campaign ships none. */
-  cta: { label: string; href: string } | null
+  /** The banner's call to action, or `null` when the campaign ships none. `href` is a route when it starts with `/`. */
+  cta: { label: string; href: string; desktopSide: 'left' | 'right' } | null
   /** Identifiers for the click event. */
   bannerId: string
   campaignName: string | null
@@ -50,13 +50,12 @@ export function useCampaignHero(slot: string): CampaignHero | null {
   return useMemo(() => {
     const art = campaignHeroArt(theme, locale)
     if (art) {
-      // The art leaves no clear space for a button.
       return {
         title: t(art.headlineKey),
         titleInArt: true,
         desktopImage: art.desktop,
         mobileImage: art.mobile,
-        cta: null,
+        cta: art.cta ? { label: t(art.cta.labelKey), href: art.cta.to, desktopSide: art.cta.desktopSide } : null,
         bannerId: `theme-${theme}`,
         campaignName: campaign?.name ?? null
       }
@@ -90,7 +89,7 @@ export function useCampaignHero(slot: string): CampaignHero | null {
       titleInArt: false,
       desktopImage,
       mobileImage,
-      cta: wantsButton && href && label ? { href, label } : null,
+      cta: wantsButton && href && label ? { href, label, desktopSide: 'left' } : null,
       bannerId: banner.id,
       campaignName: campaign.name
     }

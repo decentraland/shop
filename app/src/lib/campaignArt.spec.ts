@@ -29,6 +29,24 @@ describe('campaignHeroArt', () => {
     })
   })
 
+  describe('when the theme ships a button with its artwork', () => {
+    it('should send it to the event page, on the side the artwork leaves free', () => {
+      expect(campaignHeroArt('holidays', 'en')?.cta).toMatchObject({ to: '/event', desktopSide: 'right' })
+    })
+
+    it('should label it in every language', () => {
+      const key = campaignHeroArt('holidays', 'en')!.cta!.labelKey
+      const labels = LOCALES.map(locale => {
+        setActiveLocale(locale)
+        return t(key)
+      })
+      setActiveLocale('en')
+
+      labels.forEach(label => expect(label).not.toBe(key))
+      expect(labels[0]).toBe('Explore collection')
+    })
+  })
+
   describe('when the theme ships no artwork', () => {
     it('should hand back nothing, so the hero falls back to the CMS banner', () => {
       expect(campaignHeroArt('halloween', 'en')).toBeNull()

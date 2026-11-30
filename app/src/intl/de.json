@@ -1749,7 +1749,8 @@
     }
   },
   "campaign": {
-    "holidaysTab": "Jolly Days",
-    "holidaysHeadline": "Jolly Days: mach deinen Rucksack bereit"
+    "holidaysTab": "JollyDays",
+    "holidaysHeadline": "JollyDays: mach deinen Rucksack bereit",
+    "holidaysCta": "Kollektion entdecken"
   }
 }

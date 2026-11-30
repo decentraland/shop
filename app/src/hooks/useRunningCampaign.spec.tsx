@@ -126,7 +126,7 @@ describe('useRunningCampaign', () => {
     })
 
     it('should name it with its own translated label rather than the cms tab name', () => {
-      expect(label()).toBe('Jolly Days')
+      expect(label()).toBe('JollyDays')
     })
 
     it('should select its own collections and items, and none of the cms campaign’s tags', () => {
@@ -139,7 +139,7 @@ describe('useRunningCampaign', () => {
     it('should run with no cms campaign at all', () => {
       useCampaign.mockReturnValue({ campaign: undefined, isPending: false, isError: false })
 
-      expect(label()).toBe('Jolly Days')
+      expect(label()).toBe('JollyDays')
     })
   })
 })
