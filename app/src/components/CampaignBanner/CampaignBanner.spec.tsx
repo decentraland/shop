@@ -16,9 +16,9 @@ import { CampaignBanner } from './CampaignBanner'
 
 const SLOT = 'marketplaceCampaignCollectiblesBanner'
 
-const renderBanner = () =>
+const renderBanner = (path = '/event') =>
   render(
-    <MemoryRouter initialEntries={['/event']}>
+    <MemoryRouter initialEntries={[path]}>
       <CampaignBanner slot={SLOT} />
     </MemoryRouter>
   )
@@ -27,7 +27,7 @@ const banner = {
   title: 'Halloween is here',
   desktopImage: 'https://cms-images.decentraland.org/wide.png',
   mobileImage: 'https://cms-images.decentraland.org/square.png',
-  cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', desktopSide: 'left' },
+  cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', inApp: false, desktopSide: 'left' },
   bannerId: 'banner-1',
   campaignName: 'Halloween 2026'
 }
@@ -110,15 +110,37 @@ describe('CampaignBanner', () => {
   })
 
   it('should drop a call to action that leads to the page the banner is already on', () => {
-    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event' } })
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: true } })
 
     const { queryByTestId } = renderBanner()
 
     expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
   })
 
+  it('should drop it however the page is spelled', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: true } })
+
+    const { queryByTestId } = renderBanner('/event/')
+
+    expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
+  })
+
+  it('should keep a CMS link that merely looks like this page, since it is a URL outside the Shop', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: false } })
+
+    const { getByTestId } = renderBanner()
+
+    expect(getByTestId('campaign-banner-cta')).toHaveAttribute('href', '/event')
+  })
+
+  it('should paint the call to action in the campaign red, not the orange kept for buying Credits', () => {
+    const { getByTestId } = renderBanner()
+
+    expect(getByTestId('campaign-banner-cta')).toHaveAttribute('data-variant', 'red')
+  })
+
   it('should follow another route inside the Shop through the router', () => {
-    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/credits' } })
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/credits', inApp: true } })
 
     const { getByTestId } = renderBanner()
 

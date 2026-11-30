@@ -585,7 +585,7 @@ describe('the home hero', () => {
     title: 'Halloween is here',
     desktopImage: 'https://cms-images.decentraland.org/wide.png',
     mobileImage: 'https://cms-images.decentraland.org/square.png',
-    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', desktopSide: 'left' },
+    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', inApp: false, desktopSide: 'left' },
     bannerId: 'banner-1',
     campaignName: 'Halloween 2026'
   }
@@ -654,7 +654,10 @@ describe('the home hero', () => {
     })
 
     it('should keep an in-app destination inside the app rather than reloading the page', () => {
-      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, href: '/event' } } as never)
+      useCampaignHero.mockReturnValue({
+        ...campaignHero,
+        cta: { ...campaignHero.cta, href: '/event', inApp: true }
+      } as never)
       renderOverview()
 
       // The router takes the click over, which is what keeps the Shop's state across it.

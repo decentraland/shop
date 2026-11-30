@@ -183,6 +183,7 @@ describe('useCampaignHero', () => {
       expect(renderHook(() => useCampaignHero(SLOT)).result.current?.cta).toEqual({
         label: 'Shop the drop',
         href: 'https://decentraland.org/shop/event',
+        inApp: false,
         desktopSide: 'left'
       })
     })
@@ -211,7 +212,7 @@ describe('useCampaignHero', () => {
         titleInArt: true,
         desktopImage: campaignHeroArt('holidays', 'en')?.desktop,
         mobileImage: campaignHeroArt('holidays', 'en')?.mobile,
-        cta: { label: 'Explore collection', href: '/event', desktopSide: 'right' }
+        cta: { label: 'Explore collection', href: '/event', inApp: true, desktopSide: 'right' }
       })
     })
 

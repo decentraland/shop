@@ -26,6 +26,7 @@ import carouselArrow from '~/assets/icons/carousel-arrow.svg'
 // WebP, not PNG: the export is fully opaque, so the alpha channel was dead weight, and the same art is
 // 90 KB here against 1.09 MB as a PNG.
 import { useCampaignHero } from '~/hooks/useCampaignHero'
+import { campaignCtaLink } from '~/lib/campaignCta'
 import { useCampaign, useCampaignFlag } from '~/hooks/useCampaign'
 import { useRunningCampaign } from '~/hooks/useRunningCampaign'
 import { track } from '~/lib/analytics'
@@ -296,12 +297,8 @@ export function Overview() {
     if (campaignHero) {
       if (!campaignHero.cta) return null
       return (
-        // A CMS button carries a whole URL an editor typed, usually outside this app, so it stays a plain
-        // anchor. A route inside the Shop goes through the router, which adds the basename and keeps state.
         <S.HeroCampaignCta
-          {...(campaignHero.cta.href.startsWith('/')
-            ? { as: Link, to: campaignHero.cta.href }
-            : { as: 'a', href: campaignHero.cta.href })}
+          {...campaignCtaLink(campaignHero.cta)}
           variant="red"
           data-testid="hero-campaign-cta"
           onClick={() =>
