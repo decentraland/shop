@@ -1749,7 +1749,8 @@
     }
   },
   "campaign": {
-    "holidaysTab": "Jolly Days",
-    "holidaysHeadline": "Jolly Days: get your backpack ready"
+    "holidaysTab": "JollyDays",
+    "holidaysHeadline": "JollyDays: get your backpack ready",
+    "holidaysCta": "Explore collection"
   }
 }

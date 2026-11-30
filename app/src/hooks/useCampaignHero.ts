@@ -4,6 +4,7 @@ import { ContentfulLocale } from '@dcl/schemas'
 import { useCampaign } from '~/hooks/useCampaign'
 import { useCampaignTheme } from '~/hooks/useCampaignTheme'
 import { campaignHeroArt } from '~/lib/campaignArt'
+import { safeCtaHref, type CampaignCta } from '~/lib/campaignCta'
 import { t } from '~/intl/i18n'
 import { assetUrl, localized, toContentfulLocale } from '~/lib/contentful'
 import { useLocale } from '~/store/locale'
@@ -17,7 +18,7 @@ export type CampaignHero = {
   desktopImage: string
   mobileImage: string
   /** The banner's call to action, or `null` when the campaign ships none. */
-  cta: { label: string; href: string } | null
+  cta: CampaignCta | null
   /** Identifiers for the click event. */
   bannerId: string
   campaignName: string | null
@@ -40,7 +41,7 @@ export type CampaignHero = {
  *
  * A theme that ships its own artwork in the bundle (see `campaignHeroArt`) wins over the CMS on every slot,
  * so a seasonal banner can go out with the flag alone and come down with it. While it shows, the slot's CMS
- * entry is ignored entirely, its CTA and that CTA's click tracking included.
+ * entry is ignored entirely, its button included: the bundled art brings a button of its own, or none.
  */
 export function useCampaignHero(slot: string): CampaignHero | null {
   const locale = useLocale(s => s.locale)
@@ -50,13 +51,14 @@ export function useCampaignHero(slot: string): CampaignHero | null {
   return useMemo(() => {
     const art = campaignHeroArt(theme, locale)
     if (art) {
-      // The art leaves no clear space for a button.
       return {
         title: t(art.headlineKey),
         titleInArt: true,
         desktopImage: art.desktop,
         mobileImage: art.mobile,
-        cta: null,
+        cta: art.cta
+          ? { label: t(art.cta.labelKey), href: art.cta.to, inApp: true, desktopSide: art.cta.desktopSide }
+          : null,
         bannerId: `theme-${theme}`,
         campaignName: campaign?.name ?? null
       }
@@ -82,7 +84,7 @@ export function useCampaignHero(slot: string): CampaignHero | null {
     // The same three conditions ui2's own banner applies, read under the same keys: the switch and the
     // destination are single-valued, only the label is translated.
     const wantsButton = banner.showButton?.[ContentfulLocale.enUS] === true
-    const href = banner.buttonLink?.[ContentfulLocale.enUS]
+    const href = safeCtaHref(banner.buttonLink?.[ContentfulLocale.enUS])
     const label = localized(banner.buttonsText, contentfulLocale)
 
     return {
@@ -90,7 +92,7 @@ export function useCampaignHero(slot: string): CampaignHero | null {
       titleInArt: false,
       desktopImage,
       mobileImage,
-      cta: wantsButton && href && label ? { href, label } : null,
+      cta: wantsButton && href && label ? { href, label, inApp: false, desktopSide: 'left' } : null,
       bannerId: banner.id,
       campaignName: campaign.name
     }

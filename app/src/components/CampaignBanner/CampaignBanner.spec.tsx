@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 
 const { useCampaignHero } = vi.hoisted(() => ({ useCampaignHero: vi.fn() }))
@@ -15,11 +16,18 @@ import { CampaignBanner } from './CampaignBanner'
 
 const SLOT = 'marketplaceCampaignCollectiblesBanner'
 
+const renderBanner = (path = '/event') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <CampaignBanner slot={SLOT} />
+    </MemoryRouter>
+  )
+
 const banner = {
   title: 'Halloween is here',
   desktopImage: 'https://cms-images.decentraland.org/wide.png',
   mobileImage: 'https://cms-images.decentraland.org/square.png',
-  cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event' },
+  cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', inApp: false, desktopSide: 'left' },
   bannerId: 'banner-1',
   campaignName: 'Halloween 2026'
 }
@@ -33,7 +41,7 @@ beforeEach(() => {
 
 describe('CampaignBanner', () => {
   it('should ask for the slot it was given', () => {
-    render(<CampaignBanner slot={SLOT} />)
+    renderBanner()
 
     expect(useCampaignHero).toHaveBeenCalledWith(SLOT)
   })
@@ -43,7 +51,7 @@ describe('CampaignBanner', () => {
     // heading would still hold the space above the CTA.
     useCampaignHero.mockReturnValue({ ...banner, title: '' })
 
-    const { queryByTestId } = render(<CampaignBanner slot={SLOT} />)
+    const { queryByTestId } = renderBanner()
 
     expect(queryByTestId('campaign-banner-title')).toBeNull()
   })
@@ -51,14 +59,14 @@ describe('CampaignBanner', () => {
   it('should keep a headline lettered into the artwork for screen readers without drawing it again', () => {
     useCampaignHero.mockReturnValue({ ...banner, title: 'Jolly Days', titleInArt: true })
 
-    const { getByTestId } = render(<CampaignBanner slot={SLOT} />)
+    const { getByTestId } = renderBanner()
 
     expect(getByTestId('campaign-banner-title').textContent).toBe('Jolly Days')
     expect(getByTestId('campaign-banner-title')).toHaveAttribute('data-visually-hidden')
   })
 
   it('should show the campaign headline and artwork', () => {
-    const { getByTestId, container } = render(<CampaignBanner slot={SLOT} />)
+    const { getByTestId, container } = renderBanner()
 
     expect(getByTestId('campaign-banner-title').textContent).toBe('Halloween is here')
     expect(container.querySelector('picture img')).toHaveAttribute('src', banner.desktopImage)
@@ -66,12 +74,12 @@ describe('CampaignBanner', () => {
   })
 
   it('should report a click on its call to action', async () => {
-    const { getByTestId } = render(<CampaignBanner slot={SLOT} />)
+    const { getByTestId } = renderBanner()
 
     await userEvent.click(getByTestId('campaign-banner-cta'))
 
     expect(tracked).toEqual([
-      ['Shop Clicked Banner', { slot: SLOT, banner_id: 'banner-1', campaign: 'Halloween 2026' }]
+      ['Shop Clicked Banner', { slot: SLOT, banner_id: 'banner-1', campaign: 'Halloween 2026', target: 'cta' }]
     ])
   })
 
@@ -79,7 +87,7 @@ describe('CampaignBanner', () => {
     // Unlike the home hero, this surface has no default of its own to fall back to.
     useCampaignHero.mockReturnValue(null)
 
-    const { container } = render(<CampaignBanner slot={SLOT} />)
+    const { container } = renderBanner()
 
     expect(container).toBeEmptyDOMElement()
   })
@@ -87,7 +95,7 @@ describe('CampaignBanner', () => {
   it('should keep the artwork but drop the call to action inside the ios web view', () => {
     iap = true
 
-    const { queryByTestId, getByTestId } = render(<CampaignBanner slot={SLOT} />)
+    const { queryByTestId, getByTestId } = renderBanner()
 
     expect(getByTestId('campaign-banner-title')).toBeInTheDocument()
     expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
@@ -96,8 +104,46 @@ describe('CampaignBanner', () => {
   it('should show no call to action when the campaign ships none', () => {
     useCampaignHero.mockReturnValue({ ...banner, cta: null })
 
-    const { queryByTestId } = render(<CampaignBanner slot={SLOT} />)
+    const { queryByTestId } = renderBanner()
 
     expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
+  })
+
+  it('should drop a call to action that leads to the page the banner is already on', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: true } })
+
+    const { queryByTestId } = renderBanner()
+
+    expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
+  })
+
+  it('should drop it however the page is spelled', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: true } })
+
+    const { queryByTestId } = renderBanner('/event/')
+
+    expect(queryByTestId('campaign-banner-cta')).not.toBeInTheDocument()
+  })
+
+  it('should keep a CMS link that merely looks like this page, since it is a URL outside the Shop', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/event', inApp: false } })
+
+    const { getByTestId } = renderBanner()
+
+    expect(getByTestId('campaign-banner-cta')).toHaveAttribute('href', '/event')
+  })
+
+  it('should paint the call to action in the campaign red, not the orange kept for buying Credits', () => {
+    const { getByTestId } = renderBanner()
+
+    expect(getByTestId('campaign-banner-cta')).toHaveAttribute('data-variant', 'red')
+  })
+
+  it('should follow another route inside the Shop through the router', () => {
+    useCampaignHero.mockReturnValue({ ...banner, cta: { ...banner.cta, href: '/credits', inApp: true } })
+
+    const { getByTestId } = renderBanner()
+
+    expect(fireEvent.click(getByTestId('campaign-banner-cta'))).toBe(false)
   })
 })

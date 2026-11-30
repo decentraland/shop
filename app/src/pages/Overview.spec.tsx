@@ -46,6 +46,12 @@ vi.mock('~/components/FollowedCreatorsRow', () => ({ FollowedCreatorsRow: () => 
 const { useCampaignHero } = vi.hoisted(() => ({ useCampaignHero: vi.fn(() => null) }))
 vi.mock('~/hooks/useCampaignHero', () => ({ useCampaignHero }))
 
+const iap = vi.hoisted(() => ({ on: false }))
+vi.mock('~/lib/iap', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/lib/iap')>()),
+  isIapMode: () => iap.on
+}))
+
 // The seasonal event, which takes the top rail over from Trending while it runs. How "running" is decided
 // is `useRunningCampaign`'s own spec; here it is just an answer.
 type Running = { label: string; contracts: string[]; items: string[]; contractsPending: boolean }
@@ -60,8 +66,9 @@ vi.mock('~/hooks/useCampaign', () => ({ useCampaign, useCampaignFlag }))
 // AssetCard stays REAL — the credit price it renders is one of the things under test, and a stub card would
 // make the placeholder-to-card counts meaningless too. These are the seams it reaches through that do not
 // resolve (or do not matter) here.
+const { track } = vi.hoisted(() => ({ track: vi.fn() }))
 vi.mock('~/lib/analytics', () => ({
-  track: vi.fn(),
+  track,
   errorCode: () => 'x',
   isUserRejection: () => false,
   isPrimaryItem: (item: { itemId?: string | null; tokenId?: string }) => !item.tokenId && !!item.itemId
@@ -177,6 +184,7 @@ async function lastTrendingCall() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  iap.on = false
   useCampaignHero.mockReturnValue(null)
   useRunningCampaign.mockReturnValue(null)
   useCampaign.mockReturnValue({ campaign: undefined, isPending: false, isError: false })
@@ -585,7 +593,7 @@ describe('the home hero', () => {
     title: 'Halloween is here',
     desktopImage: 'https://cms-images.decentraland.org/wide.png',
     mobileImage: 'https://cms-images.decentraland.org/square.png',
-    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event' },
+    cta: { label: 'Shop the drop', href: 'https://decentraland.org/shop/event', inApp: false, desktopSide: 'left' },
     bannerId: 'banner-1',
     campaignName: 'Halloween 2026'
   }
@@ -597,6 +605,7 @@ describe('the home hero', () => {
       expect(screen.getByTestId('hero-title').textContent).toBe('A New Way to Shop')
       expect(screen.getByTestId('hero-credits-cta')).toBeInTheDocument()
       expect(screen.queryByTestId('hero-campaign-cta')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('hero-campaign-link')).not.toBeInTheDocument()
     })
   })
 
@@ -651,6 +660,104 @@ describe('the home hero', () => {
       expect(cta).toHaveAttribute('href', campaignHero.cta.href)
       expect(cta.textContent).toBe('Shop the drop')
       expect(screen.queryByTestId('hero-credits-cta')).not.toBeInTheDocument()
+    })
+
+    it('should keep an in-app destination inside the app rather than reloading the page', () => {
+      useCampaignHero.mockReturnValue({
+        ...campaignHero,
+        cta: { ...campaignHero.cta, href: '/event', inApp: true }
+      } as never)
+      renderOverview()
+
+      // The router takes the click over, which is what keeps the Shop's state across it.
+      expect(fireEvent.click(screen.getByTestId('hero-campaign-cta'))).toBe(false)
+    })
+
+    describe('and a click lands on the artwork rather than the CTA', () => {
+      /** The hero once its artwork has loaded, which is when the artwork starts to lead anywhere. */
+      function renderWithArt() {
+        const result = renderOverview()
+        fireEvent.load(result.container.querySelector('picture img')!)
+        return result
+      }
+
+      it('should go where the CTA goes', () => {
+        renderWithArt()
+
+        expect(screen.getByTestId('hero-campaign-link')).toHaveAttribute('href', campaignHero.cta.href)
+      })
+
+      it('should keep an in-app destination inside the app', () => {
+        useCampaignHero.mockReturnValue({
+          ...campaignHero,
+          cta: { ...campaignHero.cta, href: '/event', inApp: true }
+        } as never)
+        renderWithArt()
+
+        expect(fireEvent.click(screen.getByTestId('hero-campaign-link'))).toBe(false)
+      })
+
+      it('should count it as a click on the banner, told apart from a press on the CTA', () => {
+        renderWithArt()
+
+        fireEvent.click(screen.getByTestId('hero-campaign-link'))
+        fireEvent.click(screen.getByTestId('hero-campaign-cta'))
+
+        const banner = { slot: 'marketplaceHomepageBanner', banner_id: 'banner-1', campaign: 'Halloween 2026' }
+        expect(track.mock.calls.filter(([event]) => event === 'Shop Clicked Banner')).toEqual([
+          ['Shop Clicked Banner', { ...banner, target: 'art' }],
+          ['Shop Clicked Banner', { ...banner, target: 'cta' }]
+        ])
+      })
+
+      it('should leave the CTA as the one link a keyboard or a screen reader meets', () => {
+        renderWithArt()
+
+        const link = screen.getByTestId('hero-campaign-link')
+        expect(link).toHaveAttribute('aria-hidden', 'true')
+        expect(link).toHaveAttribute('tabindex', '-1')
+      })
+
+      it('should let a headline drawn over the artwork pass the click through', () => {
+        renderWithArt()
+
+        expect(screen.getByTestId('hero-title').parentElement).toHaveAttribute('data-over-link')
+      })
+
+      it('should lead nowhere while the placeholder still stands in for the artwork', () => {
+        // A tap there would open a banner the visitor has not seen yet.
+        renderOverview()
+
+        expect(screen.getByTestId('hero')).toHaveAttribute('data-loading')
+        expect(screen.queryByTestId('hero-campaign-link')).not.toBeInTheDocument()
+      })
+
+      it.each([
+        ['the campaign ships no CTA', () => useCampaignHero.mockReturnValue({ ...campaignHero, cta: null } as never)],
+        ['the iOS app hides the CTA', () => (iap.on = true)]
+      ])('should make the artwork lead nowhere when %s', (_why, arrange) => {
+        arrange()
+        renderWithArt()
+
+        expect(screen.queryByTestId('hero-campaign-link')).not.toBeInTheDocument()
+        expect(screen.getByTestId('hero-title').parentElement).not.toHaveAttribute('data-over-link')
+      })
+    })
+
+    it('should put the CTA on the side of the artwork that leaves room for it', () => {
+      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, desktopSide: 'right' } } as never)
+      renderOverview()
+
+      expect(screen.getByTestId('hero-campaign-cta').parentElement).toHaveAttribute('data-cta-side', 'right')
+    })
+
+    it('should leave the headline where it is when the iOS app hides the CTA', () => {
+      iap.on = true
+      useCampaignHero.mockReturnValue({ ...campaignHero, cta: { ...campaignHero.cta, desktopSide: 'right' } } as never)
+      renderOverview()
+
+      expect(screen.queryByTestId('hero-campaign-cta')).not.toBeInTheDocument()
+      expect(screen.getByTestId('hero-title').parentElement).not.toHaveAttribute('data-cta-side')
     })
 
     it('should show no CTA at all when the campaign ships none', () => {

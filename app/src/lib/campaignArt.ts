@@ -1,5 +1,6 @@
 import type { Locale } from '~/intl/i18n'
 import type { CampaignTheme } from '~/lib/campaignTheme'
+import type { CampaignCta } from '~/lib/campaignCta'
 import holidaysDe from '~/assets/campaign/holidays/hero-de.webp'
 import holidaysEn from '~/assets/campaign/holidays/hero-en.webp'
 import holidaysEs from '~/assets/campaign/holidays/hero-es.webp'
@@ -14,9 +15,17 @@ export type CampaignArt = {
   mobile: string
   /** i18n key for the headline lettered into the artwork, read out in its place. */
   headlineKey: string
+  /** The button over the artwork: an i18n key for its label, an in-app route, and the side the art leaves free for it on desktop. */
+  cta?: ArtCta
 }
 
-type ThemeArt = { headlineKey: string; images: Record<Locale, { desktop: string; mobile: string }> }
+type ArtCta = { labelKey: string; to: string; desktopSide: CampaignCta['desktopSide'] }
+
+type ThemeArt = {
+  headlineKey: string
+  cta?: ArtCta
+  images: Record<Locale, { desktop: string; mobile: string }>
+}
 
 /**
  * Hero artwork a theme ships in the bundle, one pair per locale because the headline is lettering inside the
@@ -25,6 +34,7 @@ type ThemeArt = { headlineKey: string; images: Record<Locale, { desktop: string;
 const HERO_ART: Partial<Record<CampaignTheme, ThemeArt>> = {
   holidays: {
     headlineKey: 'campaign.holidaysHeadline',
+    cta: { labelKey: 'campaign.holidaysCta', to: '/event', desktopSide: 'right' },
     images: {
       en: { desktop: holidaysEn, mobile: holidaysMobileEn },
       es: { desktop: holidaysEs, mobile: holidaysMobileEs },
@@ -38,5 +48,5 @@ const HERO_ART: Partial<Record<CampaignTheme, ThemeArt>> = {
 export function campaignHeroArt(theme: CampaignTheme | null, locale: Locale): CampaignArt | null {
   const art = theme ? HERO_ART[theme] : undefined
   const images = art?.images[locale]
-  return art && images ? { ...images, headlineKey: art.headlineKey } : null
+  return art && images ? { ...images, headlineKey: art.headlineKey, cta: art.cta } : null
 }

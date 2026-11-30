@@ -56,6 +56,33 @@ describe('the home hero', () => {
     expect(await app.page.$('[data-testid="hero-credits-cta"]')).toBeNull()
   })
 
+  it('lets a click anywhere on the artwork follow the CTA, headline included', async () => {
+    app = await launchApp({ path: '/overview', campaign: true })
+    await waitForText(app.page, 'Halloween is here')
+    // The artwork links only once it has loaded and replaced the placeholder.
+    await app.page.waitForSelector('[data-testid="hero-campaign-link"]')
+
+    // Whatever sits on top at a point is what a click there reaches, which only a real layout can answer.
+    const hits = await app.page.$eval('[data-testid="hero"]', hero => {
+      const at = (x: number, y: number) => document.elementFromPoint(x, y)?.getAttribute('data-testid') ?? null
+      const centre = (el: Element) => {
+        const r = el.getBoundingClientRect()
+        return at(r.left + r.width / 2, r.top + r.height / 2)
+      }
+      const box = hero.getBoundingClientRect()
+      return {
+        art: at(box.left + box.width * 0.75, box.top + box.height / 2),
+        headline: centre(hero.querySelector('[data-testid="hero-title"]')!),
+        cta: centre(hero.querySelector('[data-testid="hero-campaign-cta"]')!)
+      }
+    })
+
+    expect(hits).toEqual({ art: 'hero-campaign-link', headline: 'hero-campaign-link', cta: 'hero-campaign-cta' })
+    expect(await app.page.$eval('[data-testid="hero-campaign-link"]', el => el.getAttribute('href'))).toBe(
+      'https://decentraland.org/shop/event'
+    )
+  })
+
   it('loads the campaign artwork through the image proxy the CSP allows', async () => {
     app = await launchApp({ path: '/overview', campaign: true })
     await waitForText(app.page, 'Halloween is here')

@@ -171,7 +171,7 @@ describe('the event page', () => {
       const props = assetsProps.mock.calls[0][0]
       expect(props.contracts).toEqual(THEME_EVENT.collections)
       expect(props.itemIds).toEqual(THEME_EVENT.items)
-      expect(props.seo).toMatchObject({ title: 'Jolly Days', noindex: true })
+      expect(props.seo).toMatchObject({ title: 'JollyDays', noindex: true })
     })
 
     it('should stay up with no cms campaign at all', () => {

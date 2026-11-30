@@ -26,6 +26,7 @@ import carouselArrow from '~/assets/icons/carousel-arrow.svg'
 // WebP, not PNG: the export is fully opaque, so the alpha channel was dead weight, and the same art is
 // 90 KB here against 1.09 MB as a PNG.
 import { useCampaignHero } from '~/hooks/useCampaignHero'
+import { campaignCtaLink } from '~/lib/campaignCta'
 import { useCampaign, useCampaignFlag } from '~/hooks/useCampaign'
 import { useRunningCampaign } from '~/hooks/useRunningCampaign'
 import { track } from '~/lib/analytics'
@@ -284,10 +285,25 @@ export function Overview() {
   // Empty on purpose when a campaign ships artwork that carries its own headline; see the render below.
   const heroTitle = campaignHero ? campaignHero.title : t('overview.heroTitle')
 
+  // Where the campaign's button leads, and so where a click anywhere on its artwork leads too, once that
+  // artwork is on screen rather than the placeholder.
+  const heroLink = campaignHero?.cta && !isIapMode() ? campaignHero.cta : null
+  const heroArtLink = heroArtLoaded ? heroLink : null
+
+  // `target` keeps button presses apart from clicks on the art, which only count since the whole banner links.
+  function trackHeroClick(target: 'cta' | 'art') {
+    if (!campaignHero) return
+    track('Shop Clicked Banner', {
+      slot: CAMPAIGN_HERO_SLOT,
+      banner_id: campaignHero.bannerId,
+      campaign: campaignHero.campaignName,
+      target
+    })
+  }
+
   function renderHeroCta() {
-    // Hidden inside the iOS web view, where the Shop may not sell credits at all. That covers a campaign's
-    // button too: its destination is free text an editor typed, and a seasonal drop most often points at
-    // buying something.
+    // Hidden inside the iOS web view, where the Shop may not sell credits at all. That covers every campaign
+    // button too, bundled or from the CMS: a seasonal drop most often points at buying something.
     if (isIapMode()) return null
 
     // A campaign takes the hero over COMPLETELY, this button included — an editor who switched it off
@@ -296,24 +312,14 @@ export function Overview() {
     if (campaignHero) {
       if (!campaignHero.cta) return null
       return (
-        // An anchor rather than a router Link: the destination is a whole URL an editor typed, and a
-        // campaign usually points somewhere outside this app. It is also what the marketplace does with
-        // the same field.
-        <S.HeroCta
-          as="a"
-          href={campaignHero.cta.href}
-          variant="primary"
+        <S.HeroCampaignCta
+          {...campaignCtaLink(campaignHero.cta)}
+          variant="red"
           data-testid="hero-campaign-cta"
-          onClick={() =>
-            track('Shop Clicked Banner', {
-              slot: CAMPAIGN_HERO_SLOT,
-              banner_id: campaignHero.bannerId,
-              campaign: campaignHero.campaignName
-            })
-          }
+          onClick={() => trackHeroClick('cta')}
         >
           {campaignHero.cta.label}
-        </S.HeroCta>
+        </S.HeroCampaignCta>
       )
     }
 
@@ -383,7 +389,18 @@ export function Overview() {
             {/* No scrim over this banner: the artwork carries its own left-to-right darkening (a
                 multiply-blended gradient in the Figma source), so the separate scrim layer stacked a second
                 one on top and took the left half of the image to near-black. */}
-            <S.HeroInner>
+            {heroArtLink ? (
+              // For pointer and touch only: the button stays the one link a keyboard or a screen reader
+              // meets, so the destination is not announced twice.
+              <S.HeroArtLink
+                {...campaignCtaLink(heroArtLink)}
+                aria-hidden
+                tabIndex={-1}
+                data-testid="hero-campaign-link"
+                onClick={() => trackHeroClick('art')}
+              />
+            ) : null}
+            <S.HeroInner data-cta-side={heroLink?.desktopSide} data-over-link={heroArtLink ? '' : undefined}>
               {/* A campaign that ships NO title has its headline in the artwork — seasonal banners carry it as
                   lettering, not as a font we could set — so nothing is drawn over it. The Shop's own default
                   is for when there is no campaign at all, not for one that deliberately left the field blank;

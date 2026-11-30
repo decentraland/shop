@@ -14,7 +14,7 @@ describe('campaignThemeEvent', () => {
       setActiveLocale('en')
 
       labels.forEach(label => expect(label).not.toBe(event.labelKey))
-      expect(labels[0]).toBe('Jolly Days')
+      expect(labels[0]).toBe('JollyDays')
     })
 
     // The lists are pasted by hand, and a malformed entry would not error: the catalogue would just match
