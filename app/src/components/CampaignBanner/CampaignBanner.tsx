@@ -1,6 +1,6 @@
-import { matchPath, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useCampaignHero } from '~/hooks/useCampaignHero'
-import { campaignCtaLink } from '~/lib/campaignCta'
+import { campaignCtaLink, ctaLeadsTo } from '~/lib/campaignCta'
 import { track } from '~/lib/analytics'
 import { isIapMode } from '~/lib/iap'
 import * as S from './CampaignBanner.styles'
@@ -17,7 +17,7 @@ export function CampaignBanner({ slot }: { slot: string }) {
 
   if (!banner) return null
   // A bundled campaign's button leads to the event page, which is where this banner already sits.
-  const cta = banner.cta?.inApp && matchPath(banner.cta.href, pathname) ? null : banner.cta
+  const cta = banner.cta && ctaLeadsTo(banner.cta, pathname) ? null : banner.cta
 
   return (
     <S.Banner
@@ -38,15 +38,20 @@ export function CampaignBanner({ slot }: { slot: string }) {
             {banner.title}
           </S.Title>
         ) : null}
-        {/* Hidden in the iOS web view for the same reason the home hero's is: the destination is free text
-            an editor typed, and a drop most often points at buying something. */}
+        {/* Hidden in the iOS web view for the same reason the home hero's is: a seasonal drop most often
+            points at buying something. */}
         {!isIapMode() && cta ? (
           <S.Cta
             {...campaignCtaLink(cta)}
             variant="red"
             data-testid="campaign-banner-cta"
             onClick={() =>
-              track('Shop Clicked Banner', { slot, banner_id: banner.bannerId, campaign: banner.campaignName })
+              track('Shop Clicked Banner', {
+                slot,
+                banner_id: banner.bannerId,
+                campaign: banner.campaignName,
+                target: 'cta'
+              })
             }
           >
             {cta.label}

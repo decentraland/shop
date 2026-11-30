@@ -191,7 +191,13 @@ describe('useCampaignHero', () => {
     it.each([
       ['the editor switched the button off', { showButton: { [ContentfulLocale.enUS]: false } }],
       ['there is no destination', { buttonLink: undefined }],
-      ['there is no label', { buttonsText: undefined }]
+      ['there is no label', { buttonsText: undefined }],
+      // Every click on the home hero's artwork follows this link, so a script there would run on any of them.
+      ['the destination is a script', { buttonLink: { [ContentfulLocale.enUS]: 'javascript:alert(1)' } }],
+      [
+        'the destination is another host without a scheme',
+        { buttonLink: { [ContentfulLocale.enUS]: '//evil.example' } }
+      ]
     ])('should expose no call to action when %s', (_why, overrides) => {
       withCampaign(aCampaign(overrides))
 

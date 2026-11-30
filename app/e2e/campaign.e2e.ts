@@ -59,6 +59,8 @@ describe('the home hero', () => {
   it('lets a click anywhere on the artwork follow the CTA, headline included', async () => {
     app = await launchApp({ path: '/overview', campaign: true })
     await waitForText(app.page, 'Halloween is here')
+    // The artwork links only once it has loaded and replaced the placeholder.
+    await app.page.waitForSelector('[data-testid="hero-campaign-link"]')
 
     // Whatever sits on top at a point is what a click there reaches, which only a real layout can answer.
     const hits = await app.page.$eval('[data-testid="hero"]', hero => {

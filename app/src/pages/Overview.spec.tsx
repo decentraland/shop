@@ -674,8 +674,15 @@ describe('the home hero', () => {
     })
 
     describe('and a click lands on the artwork rather than the CTA', () => {
+      /** The hero once its artwork has loaded, which is when the artwork starts to lead anywhere. */
+      function renderWithArt() {
+        const result = renderOverview()
+        fireEvent.load(result.container.querySelector('picture img')!)
+        return result
+      }
+
       it('should go where the CTA goes', () => {
-        renderOverview()
+        renderWithArt()
 
         expect(screen.getByTestId('hero-campaign-link')).toHaveAttribute('href', campaignHero.cta.href)
       })
@@ -685,25 +692,26 @@ describe('the home hero', () => {
           ...campaignHero,
           cta: { ...campaignHero.cta, href: '/event', inApp: true }
         } as never)
-        renderOverview()
+        renderWithArt()
 
         expect(fireEvent.click(screen.getByTestId('hero-campaign-link'))).toBe(false)
       })
 
-      it('should count it as a click on the banner, like the CTA', () => {
-        renderOverview()
+      it('should count it as a click on the banner, told apart from a press on the CTA', () => {
+        renderWithArt()
 
         fireEvent.click(screen.getByTestId('hero-campaign-link'))
+        fireEvent.click(screen.getByTestId('hero-campaign-cta'))
 
-        expect(track).toHaveBeenCalledWith('Shop Clicked Banner', {
-          slot: 'marketplaceHomepageBanner',
-          banner_id: 'banner-1',
-          campaign: 'Halloween 2026'
-        })
+        const banner = { slot: 'marketplaceHomepageBanner', banner_id: 'banner-1', campaign: 'Halloween 2026' }
+        expect(track.mock.calls.filter(([event]) => event === 'Shop Clicked Banner')).toEqual([
+          ['Shop Clicked Banner', { ...banner, target: 'art' }],
+          ['Shop Clicked Banner', { ...banner, target: 'cta' }]
+        ])
       })
 
       it('should leave the CTA as the one link a keyboard or a screen reader meets', () => {
-        renderOverview()
+        renderWithArt()
 
         const link = screen.getByTestId('hero-campaign-link')
         expect(link).toHaveAttribute('aria-hidden', 'true')
@@ -711,9 +719,17 @@ describe('the home hero', () => {
       })
 
       it('should let a headline drawn over the artwork pass the click through', () => {
-        renderOverview()
+        renderWithArt()
 
         expect(screen.getByTestId('hero-title').parentElement).toHaveAttribute('data-over-link')
+      })
+
+      it('should lead nowhere while the placeholder still stands in for the artwork', () => {
+        // A tap there would open a banner the visitor has not seen yet.
+        renderOverview()
+
+        expect(screen.getByTestId('hero')).toHaveAttribute('data-loading')
+        expect(screen.queryByTestId('hero-campaign-link')).not.toBeInTheDocument()
       })
 
       it.each([
@@ -721,7 +737,7 @@ describe('the home hero', () => {
         ['the iOS app hides the CTA', () => (iap.on = true)]
       ])('should make the artwork lead nowhere when %s', (_why, arrange) => {
         arrange()
-        renderOverview()
+        renderWithArt()
 
         expect(screen.queryByTestId('hero-campaign-link')).not.toBeInTheDocument()
         expect(screen.getByTestId('hero-title').parentElement).not.toHaveAttribute('data-over-link')

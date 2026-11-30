@@ -4,7 +4,7 @@ import { ContentfulLocale } from '@dcl/schemas'
 import { useCampaign } from '~/hooks/useCampaign'
 import { useCampaignTheme } from '~/hooks/useCampaignTheme'
 import { campaignHeroArt } from '~/lib/campaignArt'
-import type { CampaignCta } from '~/lib/campaignCta'
+import { safeCtaHref, type CampaignCta } from '~/lib/campaignCta'
 import { t } from '~/intl/i18n'
 import { assetUrl, localized, toContentfulLocale } from '~/lib/contentful'
 import { useLocale } from '~/store/locale'
@@ -41,7 +41,7 @@ export type CampaignHero = {
  *
  * A theme that ships its own artwork in the bundle (see `campaignHeroArt`) wins over the CMS on every slot,
  * so a seasonal banner can go out with the flag alone and come down with it. While it shows, the slot's CMS
- * entry is ignored entirely, its CTA and that CTA's click tracking included.
+ * entry is ignored entirely, its button included: the bundled art brings a button of its own, or none.
  */
 export function useCampaignHero(slot: string): CampaignHero | null {
   const locale = useLocale(s => s.locale)
@@ -84,7 +84,7 @@ export function useCampaignHero(slot: string): CampaignHero | null {
     // The same three conditions ui2's own banner applies, read under the same keys: the switch and the
     // destination are single-valued, only the label is translated.
     const wantsButton = banner.showButton?.[ContentfulLocale.enUS] === true
-    const href = banner.buttonLink?.[ContentfulLocale.enUS]
+    const href = safeCtaHref(banner.buttonLink?.[ContentfulLocale.enUS])
     const label = localized(banner.buttonsText, contentfulLocale)
 
     return {

@@ -79,7 +79,7 @@ describe('CampaignBanner', () => {
     await userEvent.click(getByTestId('campaign-banner-cta'))
 
     expect(tracked).toEqual([
-      ['Shop Clicked Banner', { slot: SLOT, banner_id: 'banner-1', campaign: 'Halloween 2026' }]
+      ['Shop Clicked Banner', { slot: SLOT, banner_id: 'banner-1', campaign: 'Halloween 2026', target: 'cta' }]
     ])
   })
 

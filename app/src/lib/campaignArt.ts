@@ -1,5 +1,6 @@
 import type { Locale } from '~/intl/i18n'
 import type { CampaignTheme } from '~/lib/campaignTheme'
+import type { CampaignCta } from '~/lib/campaignCta'
 import holidaysDe from '~/assets/campaign/holidays/hero-de.webp'
 import holidaysEn from '~/assets/campaign/holidays/hero-en.webp'
 import holidaysEs from '~/assets/campaign/holidays/hero-es.webp'
@@ -18,7 +19,7 @@ export type CampaignArt = {
   cta?: ArtCta
 }
 
-type ArtCta = { labelKey: string; to: string; desktopSide: 'left' | 'right' }
+type ArtCta = { labelKey: string; to: string; desktopSide: CampaignCta['desktopSide'] }
 
 type ThemeArt = {
   headlineKey: string
