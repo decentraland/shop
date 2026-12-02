@@ -27,6 +27,12 @@ const TWINKLE = [
   { seconds: 4.1, delay: -2.3 }
 ] as const
 
+const placeAt = (b: Bulb) => `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.tilt.toFixed(1)})`
+
+// Shifted by one each span, so the group a bulb twinkles with does not repeat at the same spot on every
+// span, while neighbours, across a hook too, still always land in different groups.
+const twinkleGroup = (i: number) => (i + Math.floor(i / BULB_AT.length)) % TWINKLE.length
+
 /** A point on one span's quadratic sag: hooked at both ends, lowest at the middle. */
 function sagAt(t: number): number {
   return 4 * SAG_PX * t * (1 - t)
@@ -58,8 +64,6 @@ function planBulbs(width: number): { wire: string; bulbs: Bulb[] } {
  * Plain SVG and CSS, twinkling in a few groups (see `TWINKLE`). Recomputed from the bar's width, so the string
  * always runs edge to edge and the bulbs stay at the same spacing on any screen.
  */
-const placeAt = (b: Bulb) => `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.tilt.toFixed(1)})`
-
 export function HolidayLights() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -96,7 +100,7 @@ export function HolidayLights() {
               }}
             >
               {bulbs.map((b, i) =>
-                i % TWINKLE.length === g ? (
+                twinkleGroup(i) === g ? (
                   <S.Bulb
                     key={i}
                     data-testid="holiday-bulb"
