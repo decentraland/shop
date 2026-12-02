@@ -16,6 +16,7 @@ vi.mock('~/hooks/useCampaignTheme', () => ({ useCampaignTheme }))
 // A fixture rather than the real list, so the spec does not change every time the season's selection does.
 const THEME_EVENT = {
   labelKey: 'campaign.holidaysTab',
+  tags: ['jollydays'],
   collections: ['0x1110000000000000000000000000000000000001'],
   items: ['0x2220000000000000000000000000000000000002-7']
 }
@@ -129,10 +130,10 @@ describe('useRunningCampaign', () => {
       expect(label()).toBe('JollyDays')
     })
 
-    it('should select its own collections and items, and none of the cms campaign’s tags', () => {
+    it('should select its own tags, collections and items, and none of the cms campaign’s tags', () => {
       const running = campaignOf()
 
-      expect(useCampaignContracts).toHaveBeenCalledWith([], THEME_EVENT.collections)
+      expect(useCampaignContracts).toHaveBeenCalledWith(['jollydays'], THEME_EVENT.collections)
       expect(running?.items).toEqual(THEME_EVENT.items)
     })
 

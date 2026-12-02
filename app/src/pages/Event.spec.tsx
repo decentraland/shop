@@ -18,6 +18,7 @@ vi.mock('~/hooks/useCampaignTheme', () => ({ useCampaignTheme }))
 // A fixture rather than the real list, so the spec does not change every time the season's selection does.
 const THEME_EVENT = {
   labelKey: 'campaign.holidaysTab',
+  tags: ['jollydays'],
   collections: ['0x1110000000000000000000000000000000000001'],
   items: ['0x2220000000000000000000000000000000000002-7']
 }
