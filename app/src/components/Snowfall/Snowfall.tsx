@@ -23,6 +23,8 @@ type Layer = {
   sway: readonly [number, number]
   /** How soft the sprite's edge is: 0 is a hard dot, 1 is all haze. */
   softness: number
+  /** The most backing pixels per CSS pixel the layer is drawn at. */
+  maxDpr: number
 }
 
 const LAYERS: Record<SnowDepth, Layer> = {
@@ -33,9 +35,21 @@ const LAYERS: Record<SnowDepth, Layer> = {
     speed: [22, 58],
     opacity: [0.45, 0.95],
     sway: [6, 22],
-    softness: 0.35
+    softness: 0.35,
+    maxDpr: 2
   },
-  front: { density: 9, max: 18, radius: [6, 13], speed: [45, 85], opacity: [0.18, 0.4], sway: [10, 30], softness: 1 }
+  // At 1x: its few flakes are all haze, so a sharper canvas would look the same and cost four times the memory
+  // of a full-viewport layer, on top of the one behind it.
+  front: {
+    density: 9,
+    max: 18,
+    radius: [6, 13],
+    speed: [45, 85],
+    opacity: [0.18, 0.4],
+    sway: [10, 30],
+    softness: 1,
+    maxDpr: 1
+  }
 }
 
 /** The sprite every flake is stamped from, drawn once. Large enough that scaling it down never shows pixels. */
@@ -122,8 +136,8 @@ export function Snowfall({ depth }: { depth: SnowDepth }) {
     let elapsed = 0
 
     const resize = () => {
-      // Capped at 2: past that the extra pixels cost fill rate on exactly the screens that have the least to spare.
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      // Capped: past it the extra pixels cost fill rate on exactly the screens that have the least to spare.
+      const dpr = Math.min(window.devicePixelRatio || 1, layer.maxDpr)
       // Reallocating the backing store is the expensive part, and mobile browsers fire resize for every
       // twitch of the URL bar; a no-op resize keeps the canvas it has.
       if (window.innerWidth === width && window.innerHeight === height && canvas.width === Math.round(width * dpr)) {
