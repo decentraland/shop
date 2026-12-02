@@ -8,7 +8,9 @@ import {
   countdownTickMs,
   saleUnitsHint,
   salePriceOf,
-  SALE_UNITS_HINT_MAX
+  isSaleCapped,
+  SALE_UNITS_HINT_MAX,
+  UNCAPPED_USES
 } from './sale'
 
 const NOW = 1_000_000_000_000 // fixed epoch ms for deterministic time math
@@ -185,5 +187,19 @@ describe('when pricing a listed item at a discount', () => {
 
   it('should leave the price alone when the percentage is not a number', () => {
     expect(salePriceOf(25, Number.NaN)).toBe(25)
+  })
+})
+
+describe('when telling whether the creator capped a sale', () => {
+  describe('and the sale was signed without a limit', () => {
+    it('should not read its uses as a cap', () => {
+      expect(isSaleCapped({ checks: { uses: UNCAPPED_USES } })).toBe(false)
+    })
+  })
+
+  describe('and the creator set a limit', () => {
+    it('should read it as a cap', () => {
+      expect(isSaleCapped({ checks: { uses: 100 } })).toBe(true)
+    })
   })
 })

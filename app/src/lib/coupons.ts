@@ -10,6 +10,7 @@ import { requireChain } from '~/lib/network'
 import { amoyGasOverrides } from '~/lib/trade-encoding'
 import { getLatestOffChainMarketplaceContract, OFF_CHAIN_MARKETPLACE_CONTRACT_NAMES } from '~/lib/marketplace'
 import { OFFCHAIN_MARKETPLACE_TYPES } from '~/lib/trades'
+import { UNCAPPED_USES } from '~/lib/sale'
 
 // A creator sale is a signed discount coupon over the creator's collections: the marketplace applies it to
 // their listings at checkout, so the base listing stays as it is and the price reverts by itself when the
@@ -21,12 +22,6 @@ export const DISCOUNT_TYPE_RATE = 1
 export const MIN_SALE_PCT = 5
 export const MAX_SALE_PCT = 70
 export const MAX_SALE_DURATION_MS = 30 * 24 * 60 * 60 * 1000
-/**
- * The `uses` a sale is signed with when the creator sets no unit limit. The contract needs a number and a
- * million discounted purchases is not a cap anyone reaches; `isSaleCapped` reads anything below it as a limit.
- */
-export const UNCAPPED_USES = 1_000_000
-
 export type CreatorSaleStatus = 'scheduled' | 'active' | 'ended' | 'cancelled' | 'exhausted' | 'revoked'
 
 /** A sale as marketplace-server reports it (`GET /v1/coupons`). `checks` timestamps are milliseconds. */
@@ -325,11 +320,6 @@ export async function fetchCreatorSales(address: string): Promise<CreatorSale[]>
   }
   const json = (await res.json()) as { ok?: boolean; data?: CreatorSale[] }
   return json.data ?? []
-}
-
-/** Whether the creator limited how many purchases the sale allows. */
-export function isSaleCapped(sale: Pick<CreatorSale, 'checks'>): boolean {
-  return sale.checks.uses < UNCAPPED_USES
 }
 
 /** The server's status, refreshed against the clock: a sale the server called active may have ended since it answered. */

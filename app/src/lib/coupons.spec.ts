@@ -11,16 +11,15 @@ import {
   endSale,
   findCouponContracts,
   getCouponContracts,
-  isSaleCapped,
   liveSaleStatus,
   SaleInputError,
-  UNCAPPED_USES,
   validateSaleTerms,
   type CouponContracts,
   type CreatorSale,
   type SaleInputProblem,
   type SaleTerms
 } from './coupons'
+import { isSaleCapped, UNCAPPED_USES } from './sale'
 
 vi.mock('~/lib/authorizations', () => ({ readProvider: () => ({}) }))
 vi.mock('~/lib/network', () => ({ requireChain: async () => undefined }))

@@ -74,7 +74,7 @@ import { Icon } from '~/components/Icon'
 import { categoryHref, rarityHref, smartHref } from '~/lib/chip-links'
 import { rarityCardPalette, rarityDescription, rarityGlowCoreRgb, rarityGlowRgb } from '~/lib/rarity'
 import { categoryIcon, genderIcon, wearableSlotIcon, wearableSlotLabel } from '~/lib/itemIcons'
-import { saleBadgePct } from '~/lib/sale'
+import { isSaleCapped, saleBadgePct } from '~/lib/sale'
 import { useSaleActive } from '~/hooks/useSaleActive'
 import { useFavoriteCount } from '~/hooks/useFavoriteCount'
 import { track, itemProps, creditsToUsd } from '~/lib/analytics'
@@ -681,6 +681,9 @@ export function ItemDetail() {
   })
   // Scarcity, only while the sale is actually live: a count left over from a window that has closed would
   // read as pressure to buy at a price no longer on offer.
+  // And only when the creator capped it: an uncapped sale's `uses` is a sentinel, not stock, so it would read
+  // "0 of 1m claimed", and the price lasts as long as the item, whose stock is already shown.
+  const saleCapped = saleActive && !!current.coupon?.checks && isSaleCapped(current.coupon)
 
   /**
    * The OFFER's scale — both numbers from the coupon, which is the thing the bar is about.
@@ -691,7 +694,7 @@ export function ItemDetail() {
    * this item looking nearly exhausted without having sold one.
    */
   const offerStock = (() => {
-    if (!saleActive) return null
+    if (!saleCapped) return null
     // Not `coupon.used` straight from the catalogue: the server learns of a purchase on its own schedule,
     // so a buyer who just took one would watch the bar sit still until it caught up.
     const claimed = couponUsedWith(couponSpent, current.coupon)
@@ -706,7 +709,7 @@ export function ItemDetail() {
    * answer and the line would repeat it.
    */
   const unitsLeft = (() => {
-    if (!saleActive || current.saleUnitsLeft == null) return null
+    if (!saleCapped || current.saleUnitsLeft == null) return null
     const offerLeft = offerStock ? offerStock.total - offerStock.claimed : Infinity
     return current.saleUnitsLeft < offerLeft ? current.saleUnitsLeft : null
   })()
