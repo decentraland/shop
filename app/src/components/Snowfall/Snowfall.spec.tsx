@@ -53,4 +53,30 @@ describe('Snowfall', () => {
     act(() => motion.set(true))
     expect(screen.queryByTestId('snowfall-back')).toBeNull()
   })
+
+  it('draws the front layer at 1x even on a 2x screen, since its flakes are all haze', () => {
+    vi.stubGlobal('devicePixelRatio', 2)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      fillRect: vi.fn(),
+      createRadialGradient: () => ({ addColorStop: vi.fn() })
+    } as unknown as CanvasRenderingContext2D)
+    render(<Snowfall depth="front" />)
+    expect(screen.getByTestId<HTMLCanvasElement>('snowfall-front').width).toBe(window.innerWidth)
+  })
+
+  it('keeps the back layer sharp at 2x, where its small flakes would blur', () => {
+    vi.stubGlobal('devicePixelRatio', 2)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      fillRect: vi.fn(),
+      createRadialGradient: () => ({ addColorStop: vi.fn() })
+    } as unknown as CanvasRenderingContext2D)
+    render(<Snowfall depth="back" />)
+    expect(screen.getByTestId<HTMLCanvasElement>('snowfall-back').width).toBe(window.innerWidth * 2)
+  })
 })

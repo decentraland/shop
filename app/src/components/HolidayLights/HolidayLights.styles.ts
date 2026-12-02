@@ -52,9 +52,13 @@ export const Socket = styled.rect`
   fill: #1a5a3a;
 `
 
+// The glow is static, so it is drawn once into its group's layer instead of being redrawn as the bulb fades.
 export const Bulb = styled.g`
   fill: var(--bulb);
   filter: drop-shadow(0 0 4px var(--bulb)) drop-shadow(0 2px 9px var(--bulb));
+`
+
+export const Twinkle = styled.g`
   animation: ${twinkle} var(--twinkle-s) ease-in-out var(--twinkle-delay) infinite;
 
   @media (prefers-reduced-motion: reduce) {
