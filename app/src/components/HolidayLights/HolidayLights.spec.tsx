@@ -8,7 +8,12 @@ function setWidth(px: number) {
 
 // Bulbs sit in the DOM by twinkle group, so their order along the wire comes from their position.
 function leftToRight(bulbs: HTMLElement[]): HTMLElement[] {
-  const x = (b: HTMLElement) => Number(/translate\(([\d.]+)/.exec(b.getAttribute('transform') ?? '')?.[1])
+  const x = (b: HTMLElement) => {
+    const value = Number(/translate\((-?[\d.]+)/.exec(b.getAttribute('transform') ?? '')?.[1])
+    // A format this cannot read would leave the order arbitrary and the neighbour checks checking nothing.
+    expect(Number.isFinite(value)).toBe(true)
+    return value
+  }
   return [...bulbs].sort((a, b) => x(a) - x(b))
 }
 

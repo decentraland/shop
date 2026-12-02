@@ -16,10 +16,8 @@ const COLORS = ['#ff3b4f', '#ffc83d', '#36d97a', '#3cb8ff'] as const
 type Bulb = { x: number; y: number; color: string; tilt: number }
 
 /**
- * How the string twinkles: in a few groups, each on its own period and phase, rather than bulb by bulb. Every
- * animated bulb is a layer of its own for the compositor, and forty of them hanging off the sticky, blurred
- * sub-nav made the bars above flash while the page scrolled. Neighbours always sit in different groups, so the
- * string still never pulses as one.
+ * The string twinkles in groups, each on its own period and phase, so the compositor holds one layer per group
+ * rather than one per bulb. Neighbours always sit in different groups, so the string never pulses as one.
  */
 const TWINKLE = [
   { seconds: 2.6, delay: 0 },
