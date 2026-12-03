@@ -109,3 +109,14 @@ export function saleUnitsHint(saleUnitsLeft: number | undefined): number | null 
 export function salePriceOf(price: number, pct: number): number {
   return Math.max(1, Math.ceil((price * (100 - (Number.isFinite(pct) ? pct : 0))) / 100))
 }
+
+/**
+ * The `uses` a creator sale is signed with when the creator sets no unit limit. The contract needs a number and a
+ * million discounted purchases is not a cap anyone reaches; `isSaleCapped` reads anything below it as a limit.
+ */
+export const UNCAPPED_USES = 1_000_000
+
+/** Whether the creator limited how many purchases the sale allows. */
+export function isSaleCapped(sale: { checks: { uses: number } }): boolean {
+  return sale.checks.uses < UNCAPPED_USES
+}

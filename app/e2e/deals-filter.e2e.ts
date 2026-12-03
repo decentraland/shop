@@ -272,6 +272,23 @@ describe('how much of a limited offer is left', () => {
     })
   })
 
+  describe('and the creator set no cap on the offer', () => {
+    it('should show the sale price without an offer bar or a units left line', async () => {
+      app = await launchApp({
+        path: `/item/${COLLECTION}/0`,
+        creatorSales: true,
+        // An uncapped sale is signed with a million uses, which read "0 of 1m claimed" as if it were stock.
+        fixtures: { unifiedListings: withSharedCoupon(0, 1_000_000, 4224) }
+      })
+      const { page } = app
+
+      await waitForText(page, 'Galaxy Hat')
+      expect(await page.$('[data-testid="detail-price-was"]')).not.toBeNull()
+      expect(await page.$('[data-testid="detail-offer-stock"]')).toBeNull()
+      expect(await page.$('[data-testid="detail-units-left"]')).toBeNull()
+    })
+  })
+
   describe('and the listing is not on sale at all', () => {
     it('should say nothing, since there is no offer to run out of', async () => {
       app = await launchApp({ path: `/item/${COLLECTION}/0`, fixtures: { unifiedListings } })
