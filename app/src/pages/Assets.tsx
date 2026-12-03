@@ -227,17 +227,7 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
     contractAddresses: contracts?.length ? contracts : undefined
   }
 
-  const {
-    items,
-    total,
-    isLoading,
-    isPlaceholderData,
-    error,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    fetchNextPage
-  } = useInfiniteGrid<CatalogItem>(
+  const grid = useInfiniteGrid<CatalogItem>(
     isUnified ? ['shop-items', filters] : ['catalog-items', catalogFilters],
     skip =>
       isUnified
@@ -250,6 +240,21 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
     // empty state instead.
     { enabled: category !== 'names' && !selectsNothing && !dealsNotForSale }
   )
+  // Deals with Not for Sale shares the on-sale query's cache key (Status is not part of it), so switching off
+  // the query alone would keep the deals already on screen. The result is cut here instead.
+  const {
+    items,
+    total,
+    isLoading,
+    isPlaceholderData,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage
+  } = dealsNotForSale
+    ? { ...grid, items: [], total: 0, isLoading: false, isPlaceholderData: false, error: null, hasNextPage: false }
+    : grid
   const resultCount = total
 
   // The live market rate powers the legacy cards' fluctuating credit prices. If the oracle is

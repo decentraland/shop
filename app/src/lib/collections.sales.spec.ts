@@ -3,6 +3,16 @@ import type { UnifiedListing } from '~/lib/api'
 
 vi.mock('~/config', () => ({ config: { marketplaceServerUrl: 'http://mps.test' } }))
 
+// Every case here describes a page while creator sales are live, which the overlay now checks before looking.
+vi.mock('~/lib/featureFlags', async importOriginal => {
+  const actual = await importOriginal<typeof import('~/lib/featureFlags')>()
+  return {
+    ...actual,
+    getIsFeatureEnabled: async (flag: (typeof actual.FeatureFlag)[keyof typeof actual.FeatureFlag]) =>
+      flag === actual.FeatureFlag.SHOP_CREATOR_SALES
+  }
+})
+
 const coupon = { discountType: 1, discount: 300_000, checks: { uses: 10 } }
 const fetchUnified = vi.fn()
 vi.mock('~/lib/api', async importOriginal => ({

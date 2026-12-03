@@ -613,8 +613,20 @@ describe('when the catalog page has no creator or collection scope', () => {
     })
   })
 
+  describe('and creator sales are switched off', () => {
+    beforeEach(async () => {
+      mockRoutes([SALE_ROW])
+      await fetchCatalogItems({ search: 'hat' })
+    })
+
+    it('should not ask for sales, since the mapping would strip every one of them', () => {
+      expect(unifiedCall()).toBeUndefined()
+    })
+  })
+
   describe('and the page is filtered to items not for sale', () => {
     beforeEach(async () => {
+      getIsFeatureEnabled.mockResolvedValue(true)
       mockRoutes([SALE_ROW])
       await fetchCatalogItems({ search: 'hat', isOnSale: false })
     })
@@ -628,6 +640,7 @@ describe('when the catalog page has no creator or collection scope', () => {
     let items: Awaited<ReturnType<typeof fetchCatalogItems>>['items']
 
     beforeEach(async () => {
+      getIsFeatureEnabled.mockResolvedValue(true)
       fetchMock = vi.fn(async (url: string) =>
         url.includes('/v3/catalog/unified')
           ? { ok: false, status: 500, json: async () => ({}) }

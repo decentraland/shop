@@ -9,6 +9,7 @@ import {
   type UnifiedListing
 } from '~/lib/api'
 import { toCatalogItem, type RawCollectionItem } from '~/lib/catalogItem'
+import { FeatureFlag, getIsFeatureEnabled } from '~/lib/featureFlags'
 
 // Sibling items of the same collection — the "more from this collection" carousel — and a creator's
 // full storefront. Data source: GET /v3/catalog/items (same full-catalog semantics as the classic
@@ -277,6 +278,8 @@ async function withRunningSales(
 ): Promise<CatalogItem[]> {
   const keyed = items.filter(i => i.itemId != null)
   if (keyed.length === 0) return items
+  // With creator sales off the mapping strips every sale, so the lookup would be a wasted round trip.
+  if (!(await getIsFeatureEnabled(FeatureFlag.SHOP_CREATOR_SALES))) return items
   const target =
     scope.creator || scope.contractAddress
       ? scope
