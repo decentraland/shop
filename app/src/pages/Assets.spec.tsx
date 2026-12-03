@@ -497,7 +497,7 @@ describe('Assets — the sort a search opens on', () => {
   it('should keep relevance when the Deals filter is on too: the query is the stronger signal', async () => {
     useCreatorSalesEnabled.mockReturnValue(true)
     renderAssets('/items?q=hat&deals=true')
-    const call = (await lastCatalogItemsCall())!
+    const call = (await lastShopItemsCall())!
 
     expect(call.sortBy).toBe('relevance')
   })
@@ -571,6 +571,51 @@ describe('Assets — the Deals filter', () => {
 
       expect(call.discounted).toBe(true)
       expect(call.sortBy).toBe('cheapest')
+    })
+  })
+
+  // While searching, Status defaults to All, which reads the full catalogue: that endpoint cannot filter by
+  // discount, so the filter was silently dropped and the grid kept every match.
+  describe('and a search is running', () => {
+    let call: Awaited<ReturnType<typeof lastShopItemsCall>>
+
+    beforeEach(async () => {
+      renderAssets('/items?q=burnout&deals=true')
+      call = await lastShopItemsCall()
+    })
+
+    it('should ask the on-sale feed for discounted matches only', () => {
+      expect(call).toMatchObject({ search: 'burnout', discounted: true })
+    })
+
+    it('should not ask the full catalogue, which cannot filter by discount', () => {
+      expect(fetchCatalogItems).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('and Status is All', () => {
+    let call: Awaited<ReturnType<typeof lastShopItemsCall>>
+
+    beforeEach(async () => {
+      renderAssets('/items?status=all&deals=true')
+      call = await lastShopItemsCall()
+    })
+
+    it('should still narrow the grid to discounted listings, since every deal is on sale', () => {
+      expect(call?.discounted).toBe(true)
+    })
+  })
+
+  describe('and Status is Not for Sale', () => {
+    beforeEach(async () => {
+      renderAssets('/items?status=not_for_sale&deals=true')
+      await screen.findByTestId('browse-empty')
+    })
+
+    it('should ask for nothing and show the empty grid, since a deal is always on sale', () => {
+      expect([vi.mocked(fetchShopItems).mock.calls.length, vi.mocked(fetchCatalogItems).mock.calls.length]).toEqual([
+        0, 0
+      ])
     })
   })
 

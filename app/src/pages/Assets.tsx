@@ -175,7 +175,11 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
   // The selection is empty only when EVERY set the caller named is, so a campaign whose collection lookup
   // came back empty still renders the loose items it named — which is how the server reads it too.
   const selectsNothing = (contracts !== undefined || itemIds !== undefined) && !contracts?.length && !itemIds?.length
-  const isUnified = status === 'on_sale'
+  // A deal is a discount on a listing, so every deal is on sale: Deals reads the on-sale feed whatever Status
+  // says, which matters while searching, where Status defaults to All. The full catalogue cannot filter by
+  // discount, so routing there dropped the filter. Deals with Not for Sale is a set with nothing in it.
+  const dealsNotForSale = deals && status === 'not_for_sale'
+  const isUnified = status === 'on_sale' || deals
   const min = priceMin && !Number.isNaN(Number(priceMin)) ? Number(priceMin) : undefined
   const max = priceMax && !Number.isNaN(Number(priceMax)) ? Number(priceMax) : undefined
   const secondarySales = useSecondarySales()
@@ -244,7 +248,7 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
     // absent collection filter as "no filter", so a request carrying an empty set would come back as the
     // entire catalogue and be rendered as if it were the event. Fail closed here, and the grid shows its
     // empty state instead.
-    { enabled: category !== 'names' && !selectsNothing }
+    { enabled: category !== 'names' && !selectsNothing && !dealsNotForSale }
   )
   const resultCount = total
 
