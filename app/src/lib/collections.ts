@@ -9,6 +9,7 @@ import {
   type UnifiedListing
 } from '~/lib/api'
 import { toCatalogItem, type RawCollectionItem } from '~/lib/catalogItem'
+import { FeatureFlag, getIsFeatureEnabled } from '~/lib/featureFlags'
 
 // Sibling items of the same collection — the "more from this collection" carousel — and a creator's
 // full storefront. Data source: GET /v3/catalog/items (same full-catalog semantics as the classic
@@ -265,18 +266,26 @@ type RunningSale = Pick<
  * A MANA sale also brings its sale and list amounts, which the page re-prices at the live rate; the mapping has
  * already dropped the sale when creator sales are off.
  *
- * Silent on failure and skipped when the scope is the whole catalogue: an overlay that cannot resolve must
- * leave the page exactly as it was, never take it down with it. One page of up to 1000 listings (the server's
- * cap): items past it keep their list price.
+ * A page with no creator or collection scope, such as a search or the whole catalogue, asks for exactly the
+ * items on it instead, so a search result shows the same sale its item page does.
+ *
+ * Silent on failure: an overlay that cannot resolve must leave the page exactly as it was, never take it down
+ * with it. One page of up to 1000 listings (the server's cap): items past it keep their list price.
  */
 async function withRunningSales(
   items: CatalogItem[],
   scope: { creator?: string; contractAddress?: string }
 ): Promise<CatalogItem[]> {
-  if (!scope.creator && !scope.contractAddress) return items
-  if (!items.some(i => i.itemId != null)) return items
+  const keyed = items.filter(i => i.itemId != null)
+  if (keyed.length === 0) return items
+  // With creator sales off the mapping strips every sale, so the lookup would be a wasted round trip.
+  if (!(await getIsFeatureEnabled(FeatureFlag.SHOP_CREATOR_SALES))) return items
+  const target =
+    scope.creator || scope.contractAddress
+      ? scope
+      : { itemIds: [...new Set(keyed.map(i => `${i.contractAddress.toLowerCase()}-${i.itemId}`))] }
   try {
-    const { items: listings } = await fetchUnified({ ...scope, first: 1000, listingType: 'primary' })
+    const { items: listings } = await fetchUnified({ ...target, first: 1000, listingType: 'primary' })
     const byItem = new Map<string, UnifiedListing[]>()
     for (const l of listings) {
       if (l.itemId == null) continue
@@ -360,7 +369,9 @@ export async function fetchCatalogItems({
   const res = await fetch(`${config.marketplaceServerUrl}/v3/catalog/items?${qs.toString()}`)
   if (!res.ok) throw new Error(`fetchCatalogItems ${res.status}`)
   const { data, total } = (await res.json()) as { data: RawCollectionItem[]; total?: number }
-  const items = await withRunningSales((data ?? []).map(toCatalogItem), { creator, contractAddress })
+  const rows = (data ?? []).map(toCatalogItem)
+  // Not-for-sale rows have no listing to carry a sale, so there is nothing to ask for.
+  const items = isOnSale === false ? rows : await withRunningSales(rows, { creator, contractAddress })
   return { items, total: total ?? skip + items.length }
 }
 

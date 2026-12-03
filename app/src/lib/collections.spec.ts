@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('~/config', () => ({ config: { marketplaceServerUrl: 'http://mps.test' } }))
 
+const { getIsFeatureEnabled } = vi.hoisted(() => ({ getIsFeatureEnabled: vi.fn() }))
+vi.mock('~/lib/featureFlags', () => ({
+  getIsFeatureEnabled,
+  FeatureFlag: { SHOP_CREATOR_SALES: 'shop-creator-sales', SHOP_LEGACY_COUPONS: 'shop-legacy-coupons' }
+}))
+
 import {
   fetchCollection,
   fetchCollectionItems,
@@ -80,6 +86,7 @@ function mockFetchNotOk(status: number) {
 beforeEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
+  getIsFeatureEnabled.mockResolvedValue(false)
 })
 
 // Restore the real global fetch so the stub never leaks into other spec files.
@@ -541,6 +548,111 @@ describe('when fetching the full catalog (browse "All" / "Not for Sale")', () =>
 
     const url = new URL(fetchMock.mock.calls[0][0] as string)
     expect(url.searchParams.has('isOnSale')).toBe(false)
+  })
+})
+
+describe('when the catalog page has no creator or collection scope', () => {
+  const SALE_ROW = {
+    tradeId: 'trade-7',
+    listingType: 'primary',
+    source: 'native',
+    acquisition: 'trade',
+    contractAddress: '0xcollection',
+    itemId: '7',
+    name: 'Cool Hat',
+    creator: '0xcreator',
+    category: 'wearable',
+    rarity: 'epic',
+    network: 'MATIC',
+    chainId: 137,
+    thumbnail: 'http://img.test/hat.png',
+    priceCredits: 36,
+    compareAtCredits: 120,
+    saleEndsAt: 4_102_444_800,
+    available: 7,
+    coupon: { discount: 700000, discountType: 1, checks: { uses: 1_000_000 }, used: 2 }
+  }
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  // The catalogue answers with list prices; the unified feed with whatever sale rows the test hands it.
+  function mockRoutes(saleRows: unknown[]) {
+    fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: url.includes('/v3/catalog/unified')
+          ? saleRows
+          : [rawItem({ priceCredits: 120 }), rawItem({ id: 'item-2', itemId: '8', priceCredits: 50 })]
+      })
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+  }
+
+  const unifiedCall = () =>
+    fetchMock.mock.calls.map(([url]) => new URL(url as string)).find(u => u.pathname === '/v3/catalog/unified')
+
+  describe('and a creator is discounting one of its items', () => {
+    let items: Awaited<ReturnType<typeof fetchCatalogItems>>['items']
+
+    beforeEach(async () => {
+      getIsFeatureEnabled.mockResolvedValue(true)
+      mockRoutes([SALE_ROW])
+      ;({ items } = await fetchCatalogItems({ search: 'hat' }))
+    })
+
+    it('should ask the unified feed for exactly the items on the page', () => {
+      expect(unifiedCall()?.searchParams.get('items')).toBe('0xcollection-7,0xcollection-8')
+    })
+
+    it('should show the discounted item at its sale price, with its list price struck', () => {
+      expect(items[0]).toMatchObject({ priceCredits: 36, compareAtCredits: 120 })
+    })
+
+    it('should leave the item without a sale at its list price, with nothing struck', () => {
+      expect([items[1].priceCredits, items[1].compareAtCredits]).toEqual([50, undefined])
+    })
+  })
+
+  describe('and creator sales are switched off', () => {
+    beforeEach(async () => {
+      mockRoutes([SALE_ROW])
+      await fetchCatalogItems({ search: 'hat' })
+    })
+
+    it('should not ask for sales, since the mapping would strip every one of them', () => {
+      expect(unifiedCall()).toBeUndefined()
+    })
+  })
+
+  describe('and the page is filtered to items not for sale', () => {
+    beforeEach(async () => {
+      getIsFeatureEnabled.mockResolvedValue(true)
+      mockRoutes([SALE_ROW])
+      await fetchCatalogItems({ search: 'hat', isOnSale: false })
+    })
+
+    it('should not ask for sales, since none of its items has a listing to carry one', () => {
+      expect(unifiedCall()).toBeUndefined()
+    })
+  })
+
+  describe('and the sale lookup fails', () => {
+    let items: Awaited<ReturnType<typeof fetchCatalogItems>>['items']
+
+    beforeEach(async () => {
+      getIsFeatureEnabled.mockResolvedValue(true)
+      fetchMock = vi.fn(async (url: string) =>
+        url.includes('/v3/catalog/unified')
+          ? { ok: false, status: 500, json: async () => ({}) }
+          : { ok: true, status: 200, json: async () => ({ data: [rawItem({ priceCredits: 120 })] }) }
+      )
+      vi.stubGlobal('fetch', fetchMock)
+      ;({ items } = await fetchCatalogItems({ search: 'hat' }))
+    })
+
+    it('should still show the page, at list prices', () => {
+      expect(items[0].priceCredits).toBe(120)
+    })
   })
 })
 

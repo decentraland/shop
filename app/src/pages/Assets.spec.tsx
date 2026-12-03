@@ -497,7 +497,7 @@ describe('Assets — the sort a search opens on', () => {
   it('should keep relevance when the Deals filter is on too: the query is the stronger signal', async () => {
     useCreatorSalesEnabled.mockReturnValue(true)
     renderAssets('/items?q=hat&deals=true')
-    const call = (await lastCatalogItemsCall())!
+    const call = (await lastShopItemsCall())!
 
     expect(call.sortBy).toBe('relevance')
   })
@@ -571,6 +571,85 @@ describe('Assets — the Deals filter', () => {
 
       expect(call.discounted).toBe(true)
       expect(call.sortBy).toBe('cheapest')
+    })
+  })
+
+  // While searching, Status defaults to All, which reads the full catalogue: that endpoint cannot filter by
+  // discount, so the filter was silently dropped and the grid kept every match.
+  describe('and a search is running', () => {
+    let call: Awaited<ReturnType<typeof lastShopItemsCall>>
+
+    beforeEach(async () => {
+      renderAssets('/items?q=burnout&deals=true')
+      call = await lastShopItemsCall()
+    })
+
+    it('should ask the on-sale feed for discounted matches only', () => {
+      expect(call).toMatchObject({ search: 'burnout', discounted: true })
+    })
+
+    it('should not ask the full catalogue, which cannot filter by discount', () => {
+      expect(fetchCatalogItems).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('and Status is All', () => {
+    let call: Awaited<ReturnType<typeof lastShopItemsCall>>
+
+    beforeEach(async () => {
+      renderAssets('/items?status=all&deals=true')
+      call = await lastShopItemsCall()
+    })
+
+    it('should still narrow the grid to discounted listings, since every deal is on sale', () => {
+      expect(call?.discounted).toBe(true)
+    })
+  })
+
+  // The on-sale query's key does not carry Status, so switching to Not for Sale with Deals on only turns the
+  // query off over data it already cached: the deals stayed on screen under a Not for Sale chip.
+  describe('and the buyer switches Status to Not for Sale with deals already on screen', () => {
+    beforeEach(async () => {
+      const deal = {
+        id: 'd1',
+        name: 'Discounted Hat',
+        creator: '0xc'.padEnd(42, '0'),
+        contractAddress: '0xabc',
+        itemId: '3',
+        category: 'wearable',
+        rarity: 'rare',
+        network: 'MATIC',
+        chainId: 80002,
+        thumbnail: '',
+        priceCredits: 36,
+        compareAtCredits: 120,
+        gender: null,
+        isSmart: false,
+        source: 'native',
+        acquisition: 'trade'
+      } as UnifiedListing
+      vi.mocked(fetchShopItems).mockResolvedValue({ items: [deal], total: 1 })
+      renderAssets('/items?deals=true')
+      await screen.findByText('Discounted Hat')
+      await userEvent.click(screen.getByRole('radio', { name: 'Not for Sale' }))
+    })
+
+    it('should drop the deals and show the empty grid', async () => {
+      await screen.findByTestId('browse-empty')
+      expect(screen.queryByText('Discounted Hat')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('and Status is Not for Sale', () => {
+    beforeEach(async () => {
+      renderAssets('/items?status=not_for_sale&deals=true')
+      await screen.findByTestId('browse-empty')
+    })
+
+    it('should ask for nothing and show the empty grid, since a deal is always on sale', () => {
+      expect([vi.mocked(fetchShopItems).mock.calls.length, vi.mocked(fetchCatalogItems).mock.calls.length]).toEqual([
+        0, 0
+      ])
     })
   })
 
