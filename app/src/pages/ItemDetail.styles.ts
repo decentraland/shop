@@ -94,6 +94,9 @@ export const Main = styled.div`
   ${media.maxWidth('lg')} {
     grid-template-columns: 1fr;
     gap: 24px;
+    /* No glow to confine here, and the isolation would trap the fixed buy bar's z-index inside this box:
+       the rails after it would then paint over the bar as they scroll past. */
+    isolation: auto;
 
     /* The track maths is desktop-only; one column puts the pivot nowhere meaningful. */
     &::before {

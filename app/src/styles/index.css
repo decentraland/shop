@@ -318,6 +318,13 @@ h2 {
 .page[data-route="/event"] {
   padding-top: 0;
 }
+/* The holiday lights hang about 35px under the sub-nav, deeper than the padding above, so they sat on each
+   page's first line (the breadcrumbs, the item count, the sort and filter buttons). The two banner routes
+   keep their 0: there the lights hang over the art. */
+:root:not([data-campaign-field="plain"]):has([data-holiday-lights])
+  .page:not([data-route="/overview"]):not([data-route="/event"]) {
+  padding-top: 44px;
+}
 /* The min-height above is load-bearing — without it a short page's footer rides up above the fold — but on
    these two routes the surplus landed between the last section and the footer. Making the route a flex
    column lets the last section grow into the surplus instead. See pages/Cart.styles.ts (Checkout / Upsell),
