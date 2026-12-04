@@ -44,9 +44,9 @@ export const CrumbCurrent = styled.span`
 `
 
 // Desktop fills the viewport below the chrome (fixed navbar + subnav ≈ 136px, page top padding
-// 28px, crumbs ≈ 52px, ~24px of breathing): the interaction never scrolls the page — the item list
-// scrolls, and the CTA stays pinned to the preview's bottom edge. Phones stack and scroll
-// normally, with the CTA bar fixed instead.
+// 28px or 44px under the holiday lights, crumbs ≈ 52px, ~24px of breathing): the interaction never
+// scrolls the page — the item list scrolls, and the CTA stays pinned to the preview's bottom edge.
+// Phones stack and scroll normally, with the CTA bar fixed instead.
 export const Main = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

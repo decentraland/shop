@@ -284,8 +284,10 @@ h2 {
 
 .page {
   /* 54px side gutter matches the ui2 Navbar's desktop padding (16px 54px, full-width) so the shop
-     content lines up with the top nav instead of sitting ~14px wider. Mobile matches its 16px below. */
-  padding: 28px 54px 80px;
+     content lines up with the top nav instead of sitting ~14px wider. Mobile matches its 16px below.
+     The top padding is a property so the full-bleed bands that cancel it (cart, credits) always match. */
+  --page-pad-top: 28px;
+  padding: var(--page-pad-top) 54px 80px;
   max-width: 1760px;
   margin: 0 auto;
   width: 100%;
@@ -323,7 +325,7 @@ h2 {
    keep their 0: there the lights hang over the art. */
 :root:not([data-campaign-field="plain"]):has([data-holiday-lights])
   .page:not([data-route="/overview"]):not([data-route="/event"]) {
-  padding-top: 44px;
+  --page-pad-top: 44px; /* HolidayLights' HEIGHT_PX */
 }
 /* The min-height above is load-bearing — without it a short page's footer rides up above the fold — but on
    these two routes the surplus landed between the last section and the footer. Making the route a flex
@@ -336,7 +338,8 @@ h2 {
 }
 @media (max-width: 768px) {
   .page {
-    padding: 16px 16px 56px;
+    --page-pad-top: 16px;
+    padding: var(--page-pad-top) 16px 56px;
   }
   .page[data-route="/credits"] {
     min-height: 0;

@@ -110,7 +110,7 @@ export const Top = styled.div`
   &::before {
     content: '';
     position: absolute;
-    top: -28px;
+    top: calc(-1 * var(--page-pad-top));
     bottom: 0;
     left: 50%;
     width: 100vw;
@@ -132,10 +132,6 @@ export const Top = styled.div`
        gives. */
     padding-top: 24px;
     padding-bottom: 32px;
-
-    &::before {
-      top: -16px; /* .page's mobile padding */
-    }
   }
 `
 

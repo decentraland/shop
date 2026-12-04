@@ -1,7 +1,7 @@
 import { keyframes } from '@emotion/react'
 import styled from '@emotion/styled'
 
-/** Tall enough for the deepest sag plus a hanging bulb and its glow. */
+/** Tall enough for the deepest sag plus a hanging bulb and its glow. styles/index.css reserves the same above the page. */
 export const HEIGHT_PX = 44
 
 // Mostly lit, with a short dip: a string of lights that spends half its time dark reads as broken, not as
