@@ -81,7 +81,7 @@ export function HolidayLights() {
   const { wire, bulbs } = useMemo(() => planBulbs(spans * SPAN_PX), [spans])
 
   return (
-    <S.String ref={ref} aria-hidden data-testid="holiday-lights">
+    <S.String ref={ref} aria-hidden data-testid="holiday-lights" data-holiday-lights>
       {width ? (
         <svg width={spans * SPAN_PX} height={S.HEIGHT_PX} viewBox={`0 -2 ${spans * SPAN_PX} ${S.HEIGHT_PX}`}>
           <S.Wire d={wire} />

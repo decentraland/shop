@@ -94,6 +94,9 @@ export const Main = styled.div`
   ${media.maxWidth('lg')} {
     grid-template-columns: 1fr;
     gap: 24px;
+    /* No glow to confine here, and the isolation would trap the fixed buy bar's z-index inside this box:
+       the rails after it would then paint over the bar as they scroll past. */
+    isolation: auto;
 
     /* The track maths is desktop-only; one column puts the pivot nowhere meaningful. */
     &::before {
@@ -819,7 +822,8 @@ export const Ctas = styled.div`
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 40;
+      /* One under the sub-nav, so its search dropdown still opens over the bar. */
+      z-index: 39;
       margin-top: 0;
       padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
       background: #2b0e44;

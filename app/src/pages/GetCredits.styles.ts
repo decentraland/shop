@@ -32,7 +32,7 @@ export const Hero = styled.section`
     content: '';
     position: absolute;
     z-index: -1;
-    top: -28px;
+    top: calc(-1 * var(--page-pad-top));
     bottom: 0;
     left: 50%;
     width: 100vw;
@@ -45,10 +45,6 @@ export const Hero = styled.section`
   }
   ${theme.media.maxWidth('mobile')} {
     padding: 32px 16px 40px;
-
-    &::before {
-      top: -16px;
-    }
   }
 `
 
@@ -936,10 +932,10 @@ export const Outcome = styled.section`
       content: '';
       position: absolute;
       z-index: -1;
-      /* Cancels the shell's own padding (.page is 28px/80px desktop, 16px/56px mobile) so the band runs
+      /* Cancels the shell's own padding (--page-pad-top, and 80px/56px at the bottom) so the band runs
          from the sub-nav to the footer. Without this it stopped at this section's box and left a purple
          strip above and below — the same reason Hero pulls its band up by the top padding. */
-      top: -28px;
+      top: calc(-1 * var(--page-pad-top));
       bottom: -80px;
       left: 50%;
       width: 100vw;
@@ -949,7 +945,6 @@ export const Outcome = styled.section`
 
     ${theme.media.maxWidth('mobile')} {
       &::before {
-        top: -16px;
         bottom: -56px;
       }
     }
