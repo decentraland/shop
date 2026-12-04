@@ -23,8 +23,8 @@ const NO_TAGS: string[] = []
  * The seasonal event that is actually running, or `null`.
  *
  * A theme that ships its own event in the bundle (see `campaignThemeEvent`) is that event, whatever the CMS
- * says: its name, collections and items replace the campaign entry's outright, tags included, so a stale
- * entry cannot widen the selection or rename the tab.
+ * says: its name, tags, collections and items replace the campaign entry's outright, so a stale entry cannot
+ * widen the selection or rename the tab.
  *
  * Otherwise two conditions: a campaign entry that names a tag, and a name to put on screen.
  *
@@ -45,7 +45,7 @@ export function useRunningCampaign(): RunningCampaign | null {
   const themeEvent = campaignThemeEvent(useCampaignTheme())
   const { campaign } = useCampaign()
   const { contracts, isPending: contractsPending } = useCampaignContracts(
-    themeEvent ? NO_TAGS : (campaign?.tags ?? NO_TAGS),
+    themeEvent ? themeEvent.tags : (campaign?.tags ?? NO_TAGS),
     themeEvent ? themeEvent.collections : campaign?.collections
   )
 

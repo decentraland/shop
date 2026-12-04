@@ -3,6 +3,8 @@ import type { CampaignTheme } from '~/lib/campaignTheme'
 export type ThemeEvent = {
   /** i18n key for the event's name: its nav tab, its rail, its page title and its badge on cards. */
   labelKey: string
+  /** Builder tags creators put on their own collections to join the event, on top of the lists below. */
+  tags: string[]
   /** Collection addresses, lowercased. */
   collections: string[]
   /** Loose items, as `<contract>-<itemId>` with a lowercased contract. */
@@ -16,6 +18,7 @@ export type ThemeEvent = {
 const THEME_EVENTS: Partial<Record<CampaignTheme, ThemeEvent>> = {
   holidays: {
     labelKey: 'campaign.holidaysTab',
+    tags: ['jollydays'],
     collections: [
       '0xff520a78567d6c8c604fbf55a00e2660f08abc65', // Santa's Helper Collection
       '0x0ed5826bfbcfb17924ca40fcf80b93b6219220d8', // Sweet and Striped

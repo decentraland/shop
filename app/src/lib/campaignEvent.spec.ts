@@ -17,6 +17,10 @@ describe('campaignThemeEvent', () => {
       expect(labels[0]).toBe('JollyDays')
     })
 
+    it('should also take the collections creators tag into it', () => {
+      expect(event.tags).toEqual(['jollydays'])
+    })
+
     // The lists are pasted by hand, and a malformed entry would not error: the catalogue would just match
     // nothing for it, and the item would be silently missing from the event.
     it('should list each collection once, as a lowercased address', () => {
