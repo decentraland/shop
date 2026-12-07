@@ -167,6 +167,7 @@ export const InputRow = styled('div', noForward('invalid'))<{ invalid?: boolean 
     height: 48px;
     padding: 0 6.5px;
     background: ${theme.colors.white};
+    /* Red at rest on a phone too, so a taken NAME is told apart by the banner under the field. */
     border: 1.5px solid ${theme.colors.dclRed};
     border-radius: 16px;
   }

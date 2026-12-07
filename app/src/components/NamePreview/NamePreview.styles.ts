@@ -86,6 +86,7 @@ export const Tag = styled.div`
   display: flex;
   align-items: center;
   gap: 2.933px;
+  max-width: calc(100% - 16px);
   height: 43.994px;
   /* Net of the border. */
   padding: 0 12.465px;
@@ -106,6 +107,10 @@ export const TagText = styled.span`
   font-weight: 600;
   line-height: normal;
   color: ${theme.colors.muted2};
+  /* Only the widest 15-character NAMEs reach this, on the narrowest phones. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   &[data-placeholder] {
     font-weight: 300;
