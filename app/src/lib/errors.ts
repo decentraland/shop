@@ -1,6 +1,8 @@
 import { t } from '~/intl/i18n'
 import { CURRENCY } from '~/lib/currency'
 import { chainLabel, isWalletUnauthorizedError, isWrongNetworkError } from '~/lib/network'
+import type { CreditPack } from '~/lib/payments'
+import { CardLimitError } from '~/lib/payments-stripe'
 
 // Central, safe mapping from a thrown error to a localized, user-facing string. The golden rule:
 // NEVER surface raw backend/exception text to the buyer (it's unpredictable, untranslated, and can
@@ -21,6 +23,28 @@ export function isRejection(e: unknown): boolean {
 export function isInsufficient(e: unknown): boolean {
   const err = e as ErrLike
   return err.code === 402 || err.status === 402 || (err.message ?? '').toLowerCase().includes('insufficient')
+}
+
+const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
+
+export type CardLimitNotice = { message: string; room: boolean }
+
+/**
+ * What to tell a new account whose checkout went past its card-spend limits, or null for any other error. `room` is
+ * whether what is left still buys one of `packs`, the packs the screen offers; only then does the message name it.
+ */
+export function cardLimitNotice(e: unknown, packs: readonly CreditPack[]): CardLimitNotice | null {
+  if (!(e instanceof CardLimitError)) return null
+  const { dailyLimitUsdCents, weeklyLimitUsdCents, remainingUsdCents } = e.limit
+  const room = packs.some(p => Math.round(p.usd * 100) <= remainingUsdCents)
+  const limits = t('errors.cardLimit.limits', {
+    daily: dollars(dailyLimitUsdCents),
+    weekly: dollars(weeklyLimitUsdCents)
+  })
+  const next = room
+    ? t('errors.cardLimit.remaining', { remaining: dollars(remainingUsdCents) })
+    : t('errors.cardLimit.later')
+  return { message: `${limits} ${next}`, room }
 }
 
 /**

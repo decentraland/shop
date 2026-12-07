@@ -174,6 +174,9 @@ describe('analytics wrapper', () => {
     expect(errorCode({ code: 4001 })).toBe('user_rejected')
     expect(isUserRejection({ message: 'User denied the request' })).toBe(true)
     expect(errorCode({ message: 'insufficient credits' })).toBe('insufficient_credits')
+    expect(errorCode({ name: 'CardLimitError', message: 'New account card limit reached' })).toBe(
+      'new_account_card_limit'
+    )
     expect(errorCode({ message: 'boom' })).toBe('unknown')
     expect(isUserRejection({ message: 'boom' })).toBe(false)
   })

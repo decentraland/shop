@@ -18,6 +18,7 @@ import { WarningTriangleIcon } from '~/components/Icons/WarningTriangleIcon'
 import { formatCredits } from '~/lib/currency'
 import { isIapMode } from '~/lib/iap'
 import { hrefFor } from '~/lib/routes'
+import { cardLimitNotice } from '~/lib/errors'
 import { captureError } from '~/lib/monitoring'
 import { createPackCheckout, MAX_OFFER_PACKS, offerablePacks } from '~/lib/payments'
 import { useCreditPacks } from '~/hooks/useCreditPacks'
@@ -351,8 +352,9 @@ export function NameBuyModal({
         /* ignore */
       }
       // Nothing was charged and nothing was reserved, so TRY AGAIN is safe — and lands back on this same
-      // screen, since the balance is still short.
-      setError(t('buyModal.error.creditsCheckout'))
+      // screen, since the balance is still short. A card-limit refusal is measured against the packs shown there,
+      // so the message only names what is left when one of them still fits.
+      setError(cardLimitNotice(e, packs)?.message ?? t('buyModal.error.creditsCheckout'))
       setRetryUnsafe(false)
       setPhase('error')
       /**

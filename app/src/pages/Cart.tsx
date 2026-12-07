@@ -67,7 +67,7 @@ import { useCreditPacks } from '~/hooks/useCreditPacks'
 import { CartCheckoutModal, type CheckoutLine } from '~/components/CartCheckoutModal'
 import { useSeo } from '~/hooks/useSeo'
 import { t } from '~/intl/i18n'
-import { isRejection, isInsufficient } from '~/lib/errors'
+import { cardLimitNotice, isRejection, isInsufficient } from '~/lib/errors'
 import { track, purchaseItemsProps, errorCode, isUserRejection, creditsToUsd } from '~/lib/analytics'
 import { captureError } from '~/lib/monitoring'
 import { CollectionCarousel } from '~/components/CollectionCarousel'
@@ -1258,7 +1258,12 @@ export function Cart() {
         /* ignore */
       }
       captureError(e, { flow: 'cart_buy_credits' })
-      setModal({ phase: 'error', message: t('buyModal.error.creditsCheckout') })
+      // Measured against the packs the picker showed, which cover the shortfall: a smaller pack that fits the limit
+      // would not finish the purchase.
+      setModal({
+        phase: 'error',
+        message: cardLimitNotice(e, topUpPacks)?.message ?? t('buyModal.error.creditsCheckout')
+      })
     } finally {
       setBusy(false)
     }

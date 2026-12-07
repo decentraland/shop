@@ -191,8 +191,9 @@ export function purchaseItemsProps(items: Array<CatalogItem & PurchaseProvenance
 
 // Coarse error bucket for purchase/listing failure events (never the raw message).
 export function errorCode(e: unknown): string {
-  const err = e as { code?: number | string; message?: string }
+  const err = e as { code?: number | string; message?: string; name?: string }
   if (err?.code === 4001) return 'user_rejected'
+  if (err?.name === 'CardLimitError') return 'new_account_card_limit'
   const msg = (err?.message ?? '').toLowerCase()
   if (msg.includes('reject') || msg.includes('denied') || msg.includes('cancel')) return 'user_rejected'
   if (msg.includes('insufficient')) return 'insufficient_credits'

@@ -12,7 +12,7 @@ vi.mock('decentraland-crypto-fetch', () => ({ default: signedFetch }))
 const { config } = vi.hoisted(() => ({ config: { creditsServerUrl: 'https://credits.example' } }))
 vi.mock('~/config', () => ({ config }))
 
-import { createPackCheckoutReal, pollCreditGrantReal } from '~/lib/payments-stripe'
+import { CardLimitError, createPackCheckoutReal, pollCreditGrantReal } from '~/lib/payments-stripe'
 
 const IDENTITY = {} as AuthIdentity
 
@@ -115,6 +115,42 @@ describe('when starting a real pack checkout', () => {
     signedFetch.mockResolvedValueOnce(fail(402, 'card declined'))
 
     await expect(createPackCheckoutReal('pack_5', IDENTITY)).rejects.toThrow('checkout 402: card declined')
+  })
+
+  describe('and the server refuses it for going past a new account card limit', () => {
+    beforeEach(() => {
+      signedFetch.mockResolvedValueOnce(
+        fail(
+          403,
+          JSON.stringify({
+            error: 'New accounts can spend up to $30.00 a day by card, and up to $100.00 in their first week.',
+            code: 'NEW_ACCOUNT_CARD_LIMIT',
+            dailyLimitUsdCents: 3000,
+            weeklyLimitUsdCents: 10000,
+            remainingUsdCents: 602
+          })
+        )
+      )
+    })
+
+    it('should throw a card limit error carrying both limits and what is left', async () => {
+      const error = await createPackCheckoutReal('pack_25', IDENTITY).catch(e => e)
+
+      expect(error).toBeInstanceOf(CardLimitError)
+      expect(error.limit).toEqual({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents: 602 })
+    })
+  })
+
+  describe('and the server refuses it with a 403 for any other reason', () => {
+    beforeEach(() => {
+      signedFetch.mockResolvedValueOnce(
+        fail(403, JSON.stringify({ error: 'Card payments are not available for this account.' }))
+      )
+    })
+
+    it('should throw the plain checkout error', async () => {
+      await expect(createPackCheckoutReal('pack_5', IDENTITY)).rejects.toThrow(/^checkout 403: /)
+    })
   })
 })
 

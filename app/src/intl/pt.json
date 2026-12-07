@@ -5,7 +5,12 @@
     "soldOrRemoved": "Este item acabou de ser vendido ou removido.",
     "cantBuyOwn": "Você não pode comprar seu próprio anúncio.",
     "wrongNetwork": "Sua wallet está em {current}. Mude para {required} para continuar.",
-    "walletUnauthorized": "Sua wallet bloqueou esta solicitação. Verifique se ela ainda está conectada à loja e na rede certa, e tente de novo."
+    "walletUnauthorized": "Sua wallet bloqueou esta solicitação. Verifique se ela ainda está conectada à loja e na rede certa, e tente de novo.",
+    "cardLimit": {
+      "limits": "Por segurança, contas novas podem comprar até {daily} por dia e até {weekly} na primeira semana.",
+      "remaining": "Você ainda pode comprar até {remaining} agora.",
+      "later": "Tente novamente mais tarde."
+    }
   },
   "nav": {
     "overview": "Início",
@@ -253,6 +258,8 @@
     "done": "Pronto",
     "errorTitle": "Algo deu errado",
     "tryAgain": "Tentar de novo",
+    "limitTitle": "Você atingiu o limite de compra",
+    "choosePack": "Escolha outro pacote",
     "errorCanceled": "Você cancelou a solicitação.",
     "errorSignIn": "Entre para conseguir Créditos.",
     "errorSignInAfterPay": "Seu pagamento foi aprovado. Entre com a mesma wallet para ver seus Créditos.",

@@ -5,7 +5,12 @@
     "soldOrRemoved": "Dieser Artikel wurde gerade verkauft oder entfernt.",
     "cantBuyOwn": "Du kannst dein eigenes Angebot nicht kaufen.",
     "wrongNetwork": "Deine Wallet ist auf {current}. Wechsle zu {required}, um fortzufahren.",
-    "walletUnauthorized": "Deine Wallet hat diese Anfrage blockiert. Prüfe, ob sie noch mit dem Shop verbunden und im richtigen Netzwerk ist, und versuch es dann noch mal."
+    "walletUnauthorized": "Deine Wallet hat diese Anfrage blockiert. Prüfe, ob sie noch mit dem Shop verbunden und im richtigen Netzwerk ist, und versuch es dann noch mal.",
+    "cardLimit": {
+      "limits": "Aus Sicherheitsgründen können neue Konten bis zu {daily} pro Tag und bis zu {weekly} in ihrer ersten Woche kaufen.",
+      "remaining": "Du kannst gerade noch bis zu {remaining} kaufen.",
+      "later": "Versuch es später noch einmal."
+    }
   },
   "nav": {
     "overview": "Übersicht",
@@ -253,6 +258,8 @@
     "done": "Fertig",
     "errorTitle": "Etwas ist schiefgelaufen",
     "tryAgain": "Nochmal versuchen",
+    "limitTitle": "Kauflimit erreicht",
+    "choosePack": "Anderes Paket wählen",
     "errorCanceled": "Du hast die Anfrage abgebrochen.",
     "errorSignIn": "Melde dich an, um {currency} zu kaufen.",
     "errorSignInAfterPay": "Deine Zahlung ist durchgegangen. Melde dich mit derselben Wallet an, um deine {currency} zu sehen.",

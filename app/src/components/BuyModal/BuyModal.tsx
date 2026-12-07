@@ -51,7 +51,7 @@ import { createPackCheckout, MAX_OFFER_PACKS, offerablePacks } from '~/lib/payme
 import { useCreditPacks } from '~/hooks/useCreditPacks'
 import { RESUME_BUY_KEY } from '~/lib/resume-buy'
 import { t } from '~/intl/i18n'
-import { friendlyError, isInsufficient } from '~/lib/errors'
+import { cardLimitNotice, friendlyError, isInsufficient } from '~/lib/errors'
 import { Confetti } from '~/components/Confetti'
 import { CloseIcon } from '~/components/Icons/CloseIcon'
 import { WarningTriangleIcon } from '~/components/Icons/WarningTriangleIcon'
@@ -896,7 +896,7 @@ export function BuyModal({
       } catch {
         /* ignore */
       }
-      setError(t('buyModal.error.creditsCheckout'))
+      setError(cardLimitNotice(e, COVERING_PACKS)?.message ?? t('buyModal.error.creditsCheckout'))
       setPhase('error')
     }
   }

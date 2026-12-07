@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { ChainId } from '@dcl/schemas'
-import { friendlyError, isRejection } from '~/lib/errors'
+import { cardLimitNotice, friendlyError, isRejection } from '~/lib/errors'
 import { WrongNetworkError } from '~/lib/network'
+import { CREDIT_PACKS } from '~/lib/payments'
+import { CardLimitError } from '~/lib/payments-stripe'
 
 const FALLBACK = "Couldn't complete checkout."
 
@@ -50,5 +52,45 @@ describe('friendlyError — wallet state', () => {
 
   it('keeps mapping sale failures when asked to', () => {
     expect(friendlyError(new Error('no active listing'), FALLBACK, { sale: true })).not.toBe(FALLBACK)
+  })
+})
+
+describe('cardLimitNotice', () => {
+  const LIMITS = 'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week.'
+  const limit = (remainingUsdCents: number) =>
+    new CardLimitError({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents })
+
+  describe('when what is left still buys one of the packs on offer', () => {
+    it('should name both limits and what is left, and say there is room', () => {
+      expect(cardLimitNotice(limit(1202), CREDIT_PACKS)).toEqual({
+        message: `${LIMITS} You can still buy up to $12.02 right now.`,
+        room: true
+      })
+    })
+  })
+
+  describe('when what is left buys none of the packs on offer', () => {
+    it('should ask to try again later and say there is no room', () => {
+      expect(cardLimitNotice(limit(201), CREDIT_PACKS)).toEqual({ message: `${LIMITS} Try again later.`, room: false })
+    })
+  })
+
+  describe('when a smaller pack would fit but the screen does not offer it', () => {
+    it('should measure against the packs offered and ask to try again later', () => {
+      const covering = CREDIT_PACKS.filter(p => p.credits >= 100)
+      expect(cardLimitNotice(limit(1000), covering)).toEqual({ message: `${LIMITS} Try again later.`, room: false })
+    })
+  })
+
+  describe('when the screen offers no packs', () => {
+    it('should say there is no room', () => {
+      expect(cardLimitNotice(limit(1202), [])?.room).toBe(false)
+    })
+  })
+
+  describe('when the error is anything else', () => {
+    it('should return null, so callers keep their own message', () => {
+      expect(cardLimitNotice(new Error('checkout 500: boom'), CREDIT_PACKS)).toBeNull()
+    })
   })
 })
