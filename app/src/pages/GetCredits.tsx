@@ -11,7 +11,7 @@ import { CURRENCY, formatAmount } from '~/lib/currency'
 import { detailRouteFor, NAMES_ROUTE } from '~/lib/routes'
 import { useSeo } from '~/hooks/useSeo'
 import { track, errorCode } from '~/lib/analytics'
-import { cardLimitLeavesRoom, cardLimitMessage } from '~/lib/errors'
+import { cardLimitNotice } from '~/lib/errors'
 import { captureError } from '~/lib/monitoring'
 import { t } from '~/intl/i18n'
 import { cancelCreditOrder } from '~/lib/credits'
@@ -357,9 +357,9 @@ export function GetCredits() {
       } catch (e) {
         captureError(e, { flow: 'get_credits', step: 'checkout', provider: CREDITS_PROVIDER })
         track('Shop Buy Credits Failed', { step: 'checkout', error_code: errorCode(e), pack_usd: pack.usd })
-        const limitMessage = cardLimitMessage(e, packs)
-        setLimited(limitMessage === null ? null : cardLimitLeavesRoom(e, packs) ? 'room' : 'full')
-        setError(limitMessage ?? friendlyError(e))
+        const notice = cardLimitNotice(e, packs)
+        setLimited(notice && (notice.room ? 'room' : 'full'))
+        setError(notice?.message ?? friendlyError(e))
         setPhase('error')
       }
     },

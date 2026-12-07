@@ -10,6 +10,7 @@ import { NameBuyModal } from './NameBuyModal'
 // Resolves to the MOCKED module below, which is what makes the modal's `instanceof` check meaningful here:
 // both sides get the same class object.
 import { NameNotRegisteredError, NameRouteCostTooHighError, NameSettlementUnknownError } from '~/lib/names'
+import { CardLimitError } from '~/lib/payments-stripe'
 
 /**
  * The NAME purchase modal — the last step of a CROSS-CHAIN money path, and the layer that decides what the
@@ -672,6 +673,44 @@ describe('NameBuyModal', () => {
       expect(sessionStorage.getItem(RESUME_NAME_KEY)).toBeNull()
       expect(captureError).toHaveBeenCalled()
       expect(screen.queryByText(/RAW_STRIPE_INTERNAL/)).toBeNull()
+    })
+
+    describe('and the checkout runs into the new-account card limits', () => {
+      const refuse = (remainingUsdCents: number) => {
+        createPackCheckout.mockRejectedValue(
+          new CardLimitError({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents })
+        )
+      }
+
+      describe('and what is left only buys a pack too small to close the gap', () => {
+        beforeEach(() => {
+          refuse(1000)
+        })
+
+        it('should ask to try again later instead of pointing at a pack the screen does not offer', async () => {
+          renderModal(67)
+
+          fireEvent.click(screen.getByTestId('name-buy-credits'))
+
+          await waitFor(() => expect(screen.getByText(/new accounts can buy up to \$30\.00 a day/i)).toBeTruthy())
+          expect(screen.getByText(/try again later/i)).toBeTruthy()
+          expect(screen.queryByText(/you can still buy/i)).toBeNull()
+        })
+      })
+
+      describe('and what is left still buys a pack that closes the gap', () => {
+        beforeEach(() => {
+          refuse(1500)
+        })
+
+        it('should say how much is left', async () => {
+          renderModal(67)
+
+          fireEvent.click(screen.getByTestId('name-buy-credits'))
+
+          await waitFor(() => expect(screen.getByText(/you can still buy up to \$15\.00 right now/i)).toBeTruthy())
+        })
+      })
     })
 
     // A checkout with neither a redirect url nor an order id has nothing to hand over; navigating anyway

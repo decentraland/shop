@@ -1,7 +1,7 @@
 import { t } from '~/intl/i18n'
 import { CURRENCY } from '~/lib/currency'
 import { chainLabel, isWalletUnauthorizedError, isWrongNetworkError } from '~/lib/network'
-import { CREDIT_PACKS, type CreditPack } from '~/lib/payments'
+import type { CreditPack } from '~/lib/payments'
 import { CardLimitError } from '~/lib/payments-stripe'
 
 // Central, safe mapping from a thrown error to a localized, user-facing string. The golden rule:
@@ -27,28 +27,24 @@ export function isInsufficient(e: unknown): boolean {
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
+export type CardLimitNotice = { message: string; room: boolean }
+
 /**
- * What to tell a new account whose checkout went past its card-spend limits, or null for any other error. It names
- * both limits, and how much is left when that still buys the smallest of `packs`, the packs the screen offers.
+ * What to tell a new account whose checkout went past its card-spend limits, or null for any other error. `room` is
+ * whether what is left still buys one of `packs`, the packs the screen offers; only then does the message name it.
  */
-export function cardLimitMessage(e: unknown, packs: readonly CreditPack[] = CREDIT_PACKS): string | null {
+export function cardLimitNotice(e: unknown, packs: readonly CreditPack[]): CardLimitNotice | null {
   if (!(e instanceof CardLimitError)) return null
   const { dailyLimitUsdCents, weeklyLimitUsdCents, remainingUsdCents } = e.limit
+  const room = packs.some(p => Math.round(p.usd * 100) <= remainingUsdCents)
   const limits = t('errors.cardLimit.limits', {
     daily: dollars(dailyLimitUsdCents),
     weekly: dollars(weeklyLimitUsdCents)
   })
-  const next = cardLimitLeavesRoom(e, packs)
+  const next = room
     ? t('errors.cardLimit.remaining', { remaining: dollars(remainingUsdCents) })
     : t('errors.cardLimit.later')
-  return `${limits} ${next}`
-}
-
-/** Whether a checkout refused by the new-account card limits left enough room to buy the smallest of `packs`. */
-export function cardLimitLeavesRoom(e: unknown, packs: readonly CreditPack[] = CREDIT_PACKS): boolean {
-  if (!(e instanceof CardLimitError) || packs.length === 0) return false
-  const smallestPackCents = Math.min(...packs.map(p => Math.round(p.usd * 100)))
-  return e.limit.remainingUsdCents >= smallestPackCents
+  return { message: `${limits} ${next}`, room }
 }
 
 /**

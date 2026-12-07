@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { ChainId } from '@dcl/schemas'
-import { cardLimitMessage, friendlyError, isRejection } from '~/lib/errors'
+import { cardLimitNotice, friendlyError, isRejection } from '~/lib/errors'
 import { WrongNetworkError } from '~/lib/network'
+import { CREDIT_PACKS } from '~/lib/payments'
 import { CardLimitError } from '~/lib/payments-stripe'
 
 const FALLBACK = "Couldn't complete checkout."
@@ -54,35 +55,42 @@ describe('friendlyError — wallet state', () => {
   })
 })
 
-describe('cardLimitMessage', () => {
+describe('cardLimitNotice', () => {
+  const LIMITS = 'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week.'
   const limit = (remainingUsdCents: number) =>
     new CardLimitError({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents })
 
-  it('names both limits and what is left when that still buys the smallest pack', () => {
-    expect(cardLimitMessage(limit(1202))).toBe(
-      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. ' +
-        'You can still buy up to $12.02 right now.'
-    )
+  describe('when what is left still buys one of the packs on offer', () => {
+    it('should name both limits and what is left, and say there is room', () => {
+      expect(cardLimitNotice(limit(1202), CREDIT_PACKS)).toEqual({
+        message: `${LIMITS} You can still buy up to $12.02 right now.`,
+        room: true
+      })
+    })
   })
 
-  it('asks to try again later when what is left buys no pack', () => {
-    expect(cardLimitMessage(limit(201))).toBe(
-      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. Try again later.'
-    )
+  describe('when what is left buys none of the packs on offer', () => {
+    it('should ask to try again later and say there is no room', () => {
+      expect(cardLimitNotice(limit(201), CREDIT_PACKS)).toEqual({ message: `${LIMITS} Try again later.`, room: false })
+    })
   })
 
-  it('measures what is left against the packs the screen offers, not the bundled ones', () => {
-    const offered = [{ id: 'pack_10', usd: 9.99, credits: 80 }]
-    expect(cardLimitMessage(limit(700), offered)).toBe(
-      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. Try again later.'
-    )
+  describe('when a smaller pack would fit but the screen does not offer it', () => {
+    it('should measure against the packs offered and ask to try again later', () => {
+      const covering = CREDIT_PACKS.filter(p => p.credits >= 100)
+      expect(cardLimitNotice(limit(1000), covering)).toEqual({ message: `${LIMITS} Try again later.`, room: false })
+    })
   })
 
-  it('asks to try again later when the screen offers no packs', () => {
-    expect(cardLimitMessage(limit(1202), [])).toMatch(/Try again later\.$/)
+  describe('when the screen offers no packs', () => {
+    it('should say there is no room', () => {
+      expect(cardLimitNotice(limit(1202), [])?.room).toBe(false)
+    })
   })
 
-  it('returns null for any other error, so callers keep their own message', () => {
-    expect(cardLimitMessage(new Error('checkout 500: boom'))).toBeNull()
+  describe('when the error is anything else', () => {
+    it('should return null, so callers keep their own message', () => {
+      expect(cardLimitNotice(new Error('checkout 500: boom'), CREDIT_PACKS)).toBeNull()
+    })
   })
 })
