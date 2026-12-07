@@ -241,7 +241,9 @@ const gradients = {
   // CTAs. One token because those two must stay identical; they drifted apart once already.
   buyBtn: 'linear-gradient(180.93deg, #ff7439 2.82%, #ff2d55 97.47%)',
   // The fill of every progress bar: ruby on the left warming to amber as it advances.
-  progress: 'linear-gradient(90deg, #ff2d55 0%, #ffbc5b 100%)'
+  progress: 'linear-gradient(90deg, #ff2d55 0%, #ffbc5b 100%)',
+  rainbow:
+    'linear-gradient(90deg, #ffbc5b 0%, #fc9965 17.07%, #ff7439 33.61%, #ff2d55 51%, #c640cd 66.8%, #a524b3 83.34%, #691fa9 100%)'
 } as const
 
 const radius = {

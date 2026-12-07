@@ -1,19 +1,15 @@
 import styled from '@emotion/styled'
+import heroBackgroundUrl from '~/assets/names/hero-background.webp'
+import identityThumbUrl from '~/assets/names/why-identity-thumb.webp'
 import { crumbGutter } from '~/styles/crumbs.styles'
 import { noForward } from '~/styles/emotion'
 import { theme } from '~/styles/theme'
-
-// NAMEs purchase page (Figma desktop 1368-353632, mobile 1368-356251). A translucent claim panel over
-// the page field, followed by the "Why buy a NAME?" cards. Rendered inside the Assets main column when
-// the NAMEs category is selected.
 
 export const Root = styled.div`
   width: 100%;
   min-width: 0;
 `
 
-// "Collectibles  >  NAMEs" (Figma node 1368-353300). 12px gray; the crumb is a real button back to
-// the collectibles grid.
 export const Breadcrumb = styled.nav`
   display: flex;
   align-items: center;
@@ -49,8 +45,6 @@ export const CrumbCurrent = styled.span`
   color: ${theme.colors.softWhite};
 `
 
-// Holds the hero and the info section. No fill of its own: the design puts both straight on the page
-// field, so the lilac card this used to paint has gone with the light theme.
 export const Panel = styled.div`
   display: flex;
   flex-direction: column;
@@ -63,23 +57,46 @@ export const Panel = styled.div`
   }
 `
 
-// Figma 1368:353666: a translucent black panel edged in Flare's last stop, not a purple glow.
+// The left padding is the avatar's column, so the copy centres in the space beside it at any width.
 export const Hero = styled.div`
   position: relative;
+  min-height: 533px;
+  padding-left: 313px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid ${theme.colors.magenta};
   border-radius: 24px;
   overflow: hidden;
-  padding: 88px 48px;
+  text-align: center;
+  background: url(${heroBackgroundUrl}) center / cover no-repeat;
+
+  ${theme.media.maxWidth('xl')} {
+    min-height: 0;
+    /* Room under the field for the status line, which floats out of it. */
+    padding: 48px 48px 72px;
+  }
+
+  ${theme.media.maxWidth('mobile')} {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    border: 0;
+    border-radius: 0;
+    padding: 49.33px 16px 51.67px;
+  }
+`
+
+// Kept at least 400px from the hero's left edge so the copy never runs under the avatar.
+export const HeroContent = styled.div`
+  width: min(1096px, calc(100% - 172px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 48px;
-  text-align: center;
-  background: ${theme.colors.overlay};
 
-  ${theme.media.maxWidth('mobile')} {
-    padding: 40px 20px;
-    gap: 28px;
+  ${theme.media.maxWidth('xl')} {
+    width: 100%;
+    gap: 0;
   }
 `
 
@@ -99,26 +116,25 @@ export const HeroTitle = styled.h1`
   color: ${theme.colors.white};
 
   ${theme.media.maxWidth('mobile')} {
-    font-size: 26px;
+    font-size: 24px;
   }
 `
 
 export const HeroSubtitle = styled.p`
   margin: 0;
-  max-width: 760px;
   font-family: ${theme.font.sans};
   font-weight: 500;
   font-size: 24px;
   line-height: 1.334;
-  color: #ecebed;
+  color: ${theme.colors.gray5};
 
   ${theme.media.maxWidth('mobile')} {
+    font-weight: 400;
     font-size: 16px;
+    line-height: 1.5;
   }
 `
 
-// The search block: input row (desktop = inline button) + status message. On mobile the claim
-// button drops below the input (Figma 1368-356251).
 export const SearchBlock = styled.div`
   width: min(785px, 100%);
   display: flex;
@@ -131,22 +147,27 @@ export const InputWrap = styled.div`
   position: relative;
 `
 
+// The padding is net of the border so the row stays 68px tall.
 export const InputRow = styled('div', noForward('invalid'))<{ invalid?: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: 5px 5px 5px 13px;
   background: ${theme.colors.softWhite};
-  /* Figma 1368:349148 gives the field a 3px Orange edge — it is the page's one input, and the design
-     leans on that weight to carry it. Red only when what has been typed cannot be claimed. */
   border: 3px solid ${({ invalid }) => (invalid ? theme.colors.dclRed : theme.colors.orange)};
   border-radius: 20px;
 
+  /* The border keeps its colour while typing, so focus needs its own cue for keyboard users. */
   &:focus-within {
-    border-color: ${({ invalid }) => (invalid ? theme.colors.dclRed : theme.colors.magenta)};
+    outline: 2px solid ${theme.colors.white};
+    outline-offset: 2px;
   }
 
   ${theme.media.maxWidth('mobile')} {
+    height: 48px;
+    padding: 0 6.5px;
+    background: ${theme.colors.white};
+    border: 1.5px solid ${theme.colors.dclRed};
     border-radius: 16px;
   }
 `
@@ -177,8 +198,7 @@ export const Sizer = styled.span`
   }
 `
 
-// "This NAME is taken" banner (Figma 1368-354064): red-light bar under the input, with a MAKE OFFER
-// link out to the legacy marketplace's secondary NAME market.
+// Absolute so it can drop below the input without growing the hero.
 export const TakenBanner = styled.div`
   position: absolute;
   top: calc(100% + 8px);
@@ -237,22 +257,36 @@ export const InputField = styled.label`
   overflow: hidden;
 `
 
+// The at mark sits inside its icon box with the icon set's own inset, which is why it is not centred.
 export const At = styled.span`
+  position: relative;
   flex: none;
-  margin-right: 8px;
-  font-family: ${theme.font.sans};
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1;
-  color: ${theme.colors.muted2};
+  width: 32px;
+  height: 32px;
+  margin-right: 12px;
+
+  img {
+    position: absolute;
+    display: block;
+    top: 8.33%;
+    left: 8.33%;
+    width: 26.7297px;
+    height: 29.0856px;
+  }
 
   ${theme.media.maxWidth('mobile')} {
-    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+
+    img {
+      width: 16.7061px;
+      height: 18.1784px;
+    }
   }
 `
 
-// The name <input> sizes to its content (ch width) so the ".dcl.eth" suffix glues right after the
-// typed text, matching "yourname.dcl.eth" in the Figma.
+// Sized to its content so the ".dcl.eth" suffix reads as part of one address.
 export const NameInput = styled.input`
   flex: 0 1 auto;
   min-width: 0;
@@ -287,28 +321,32 @@ export const Suffix = styled.span`
   -webkit-user-select: none;
   font-family: ${theme.font.sans};
   font-size: 20px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.6;
-  color: ${theme.colors.muted1};
+  color: ${theme.colors.muted2};
 
   ${theme.media.maxWidth('mobile')} {
     font-size: 16px;
   }
 `
 
+// 16px from the button: the row's 8px gap plus this margin.
 export const Counter = styled.span`
   flex: none;
+  margin-right: 8px;
   font-family: ${theme.font.sans};
   font-size: 14px;
   line-height: 1.43;
   color: ${theme.colors.muted2};
   white-space: nowrap;
+
+  ${theme.media.maxWidth('mobile')} {
+    margin-right: 0;
+    font-size: 12px;
+    line-height: 1;
+  }
 `
 
-// The design system's primary button (Figma 738:53260 rest / 53252 hover / 53257 disabled): the "BUY
-// Button" gradient, flat primary red under the pointer, and the SAME gradient at half opacity when
-// there is nothing to claim. It used to carry Cerise with a brightness filter and a pale pink disabled
-// state, none of which is in the system. Inline on the right on desktop; full-width below on mobile.
 export const ClaimButton = styled.button`
   flex: none;
   display: inline-flex;
@@ -350,20 +388,20 @@ export const ClaimButton = styled.button`
   }
 `
 
-// Mobile-only full-width claim button under the input.
 export const ClaimButtonMobile = styled(ClaimButton)`
   display: none;
 
   ${theme.media.maxWidth('mobile')} {
     display: inline-flex;
     width: 100%;
-    height: 48px;
+    height: 44px;
+    gap: 4px;
+    padding: 0 8px 0 12px;
     border-radius: 12px;
+    font-size: 13px;
   }
 `
 
-// The price rides a size larger than the label beside it (Figma 2302:307649), with the currency mark
-// at the 13.26x14 the design draws rather than a round 16.
 export const Price = styled.span`
   display: inline-flex;
   align-items: center;
@@ -374,6 +412,16 @@ export const Price = styled.span`
   .ico {
     width: 13.26px;
     height: 14px;
+  }
+
+  ${theme.media.maxWidth('mobile')} {
+    gap: 2.909px;
+    font-size: 13.091px;
+
+    .ico {
+      width: 9.643px;
+      height: 10.182px;
+    }
   }
 `
 
@@ -429,17 +477,17 @@ export const NoticeLink = styled(BannerActionLink)`
   color: inherit;
 `
 
-// "Why buy a NAME?" section: a centered title + intro, then a row of four info cards (a 3D
-// illustration over a rarity-gradient media panel, with a bold title + description below).
+// "Why buy a NAME?": a centered title + intro over four cards, each a gradient strip with a 3D illustration
+// rising out of its top, then the copy.
 export const Why = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 48px;
+  gap: 80px;
   padding: 0 48px;
 
   ${theme.media.maxWidth('mobile')} {
-    gap: 32px;
-    padding: 0 20px;
+    gap: 64px;
+    padding: 0;
   }
 `
 
@@ -460,7 +508,7 @@ export const WhyTitle = styled.h2`
   color: ${theme.colors.white};
 
   ${theme.media.maxWidth('mobile')} {
-    font-size: 22px;
+    font-size: 20px;
   }
 `
 
@@ -479,50 +527,124 @@ export const WhyIntro = styled.p`
   }
 `
 
+// Four across only from xl: below that a card is narrower than its 223px illustration. Wrapped rows get
+// 64px because each illustration rises 56px above its card.
 export const Cards = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 24px;
   align-items: stretch;
 
-  ${theme.media.maxWidth('lg')} {
+  ${theme.media.maxWidth('xl')} {
     grid-template-columns: repeat(2, 1fr);
+    row-gap: 64px;
   }
   ${theme.media.maxWidth('mobile')} {
     grid-template-columns: 1fr;
   }
 `
 
-// Figma 2302:307817: a translucent black panel holding an icon over the copy. It replaced a white card
-// with a photographic banner across the top — the illustrations were the light theme's.
 export const Card = styled.article`
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 24px;
+  padding-bottom: 24px;
   background: ${theme.colors.overlay};
   border-radius: 24px;
 
   @media (forced-colors: active) {
     outline: 1px solid CanvasText;
   }
+`
 
-  ${theme.media.maxWidth('mobile')} {
-    gap: 20px;
-    padding: 20px;
+export const CardThumb = styled.div`
+  position: relative;
+  flex: none;
+  height: 100px;
+  border-radius: 24px 24px 0 0;
+
+  &[data-art='identity'] {
+    background: url(${identityThumbUrl}) center / cover no-repeat;
+  }
+  &[data-art='world'] {
+    background: ${theme.gradients.amethyst};
+  }
+  &[data-art='invite'] {
+    background: linear-gradient(
+      152.51deg,
+      ${theme.colors.flareAmber} 0%,
+      ${theme.colors.dclRed} 50.52%,
+      ${theme.colors.magenta} 100%
+    );
+  }
+  &[data-art='vote'] {
+    background: ${theme.gradients.rainbow};
   }
 `
 
-// The icons are drawn at their own sizes (58x55 through 56x64), so height is what holds them level.
-// `align-self` is load-bearing: the card is a column flex box, so a stretched item takes the card's
-// width and `width: auto` resolves against THAT rather than against the icon's own ratio — measured
-// 239px wide for a 58px icon.
-export const CardIcon = styled.img`
-  display: block;
-  align-self: flex-start;
-  height: 55px;
-  width: auto;
+// Centred 16px above the strip's middle so the illustration's top 56px rise out of the card.
+export const CardArt = styled.div`
+  position: absolute;
+  left: calc(50% - 0.63px);
+  top: calc(50% - 16px);
+  width: 223px;
+  height: 180px;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  pointer-events: none;
+`
+
+// The invite and vote renders carry a margin of their own, which the img offsets crop off.
+export const CardArtFrame = styled.div`
+  position: absolute;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    display: block;
+    max-width: none;
+  }
+
+  &[data-art='identity'] {
+    left: -8px;
+    top: 0.51px;
+    width: 236px;
+    height: 190.49px;
+  }
+  &[data-art='world'] {
+    left: -24px;
+    top: -6.26px;
+    width: 265px;
+    height: 213.9px;
+  }
+  &[data-art='identity'] img,
+  &[data-art='world'] img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &[data-art='invite'] {
+    left: 6px;
+    top: 14.53px;
+    width: 205px;
+    height: 165.47px;
+  }
+  &[data-art='vote'] {
+    left: 5.75px;
+    top: 20px;
+    width: 194.51px;
+    height: 157px;
+  }
+  &[data-art='invite'] img,
+  &[data-art='vote'] img {
+    left: -2%;
+    top: -0.23%;
+    width: 100.86%;
+    height: 100%;
+  }
 `
 
 export const CardInfo = styled.div`
@@ -530,6 +652,7 @@ export const CardInfo = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 0 24px;
 `
 
 export const CardTitle = styled.h3`
@@ -551,15 +674,11 @@ export const CardText = styled.p`
   color: ${theme.colors.media};
 `
 
-// The one highlighted run in the copy — the example address, which the design sets bold white rather
-// than tinting it.
 export const CardHighlight = styled.span`
   font-weight: 700;
   color: ${theme.colors.white};
 `
 
-// Not in the design's card, but ours points at the Worlds docs and the link has to survive the dark
-// panel — the accent purple it used to carry is unreadable on it.
 export const CardLink = styled.a`
   display: inline-flex;
   align-items: center;

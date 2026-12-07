@@ -1385,6 +1385,7 @@
     "heroTitle": "Get your unique NAME!",
     "heroSubtitle": "When you claim a NAME, you are not just choosing an alias. You are making your presence official.",
     "inputPlaceholder": "yourname",
+    "nametagPlaceholder": "YourName",
     "placeholderExamples": "nayeli,kenji,rowan,mira",
     "inputAria": "Search for a NAME",
     "suffix": ".dcl.eth",
