@@ -67,7 +67,7 @@ import { useCreditPacks } from '~/hooks/useCreditPacks'
 import { CartCheckoutModal, type CheckoutLine } from '~/components/CartCheckoutModal'
 import { useSeo } from '~/hooks/useSeo'
 import { t } from '~/intl/i18n'
-import { isRejection, isInsufficient } from '~/lib/errors'
+import { cardLimitMessage, isRejection, isInsufficient } from '~/lib/errors'
 import { track, purchaseItemsProps, errorCode, isUserRejection, creditsToUsd } from '~/lib/analytics'
 import { captureError } from '~/lib/monitoring'
 import { CollectionCarousel } from '~/components/CollectionCarousel'
@@ -1258,7 +1258,7 @@ export function Cart() {
         /* ignore */
       }
       captureError(e, { flow: 'cart_buy_credits' })
-      setModal({ phase: 'error', message: t('buyModal.error.creditsCheckout') })
+      setModal({ phase: 'error', message: cardLimitMessage(e, OFFER_PACKS) ?? t('buyModal.error.creditsCheckout') })
     } finally {
       setBusy(false)
     }

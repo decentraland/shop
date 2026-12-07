@@ -88,6 +88,7 @@ const { captureError } = vi.hoisted(() => ({ captureError: vi.fn() }))
 vi.mock('~/lib/monitoring', () => ({ captureError }))
 
 import { GetCredits } from '~/pages/GetCredits'
+import { CardLimitError } from '~/lib/payments-stripe'
 import { RESUME_NAME_KEY } from '~/lib/resume-name'
 import { RESUME_BUY_KEY } from '~/lib/resume-buy'
 import { RESUME_CART_KEY } from '~/lib/cart-checkout'
@@ -381,6 +382,58 @@ describe('when starting a real hosted checkout from a pack click', () => {
     const failed = track.mock.calls.find(c => c[0] === 'Shop Buy Credits Failed')
     expect(failed?.[1]).toMatchObject({ step: 'checkout', pack_usd: 11.99 })
     expect(captureError).toHaveBeenCalled()
+  })
+
+  describe('and the checkout runs into the new-account card limits', () => {
+    const refuse = (remainingUsdCents: number) =>
+      createPackCheckout.mockRejectedValue(
+        new CardLimitError({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents })
+      )
+
+    describe('and a smaller pack still fits', () => {
+      beforeEach(() => {
+        refuse(1202)
+      })
+
+      it('should explain the limits as a notice and offer another pack', async () => {
+        const user = userEvent.setup()
+        renderPage('/')
+
+        await user.click(screen.getByRole('button', { name: /260 credits for \$29\.99/i }))
+
+        expect(await screen.findByTestId('credits-status-title')).toHaveTextContent('Purchase limit reached')
+        expect(screen.getByText(/new accounts can buy up to \$30\.00 a day/i)).toHaveTextContent(
+          'You can still buy up to $12.02 right now.'
+        )
+        expect(screen.getByTestId('credits-status-action')).toHaveTextContent('Choose another pack')
+      })
+
+      it('should go back to the packs from the notice', async () => {
+        const user = userEvent.setup()
+        renderPage('/')
+
+        await user.click(screen.getByRole('button', { name: /260 credits for \$29\.99/i }))
+        await user.click(await screen.findByTestId('credits-status-action'))
+
+        expect(await screen.findByRole('button', { name: /40 credits for \$5\.99/i })).toBeInTheDocument()
+      })
+    })
+
+    describe('and no pack fits any more', () => {
+      beforeEach(() => {
+        refuse(201)
+      })
+
+      it('should ask to try again later and close with got it', async () => {
+        const user = userEvent.setup()
+        renderPage('/')
+
+        await user.click(screen.getByRole('button', { name: /100 credits for \$11\.99/i }))
+
+        expect(await screen.findByText(/try again later/i)).toBeInTheDocument()
+        expect(screen.getByTestId('credits-status-action')).toHaveTextContent('Got it')
+      })
+    })
   })
 
   /**

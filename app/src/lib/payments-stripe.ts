@@ -63,6 +63,35 @@ function buyerTimezone(): string | undefined {
   }
 }
 
+/** The card-spend limits a new account ran into at checkout, in USD cents. */
+export type CardLimit = { dailyLimitUsdCents: number; weeklyLimitUsdCents: number; remainingUsdCents: number }
+
+/** The server refused the checkout: a new account can pay only so much by card in its first week. */
+export class CardLimitError extends Error {
+  readonly limit: CardLimit
+
+  constructor(limit: CardLimit) {
+    super('New account card limit reached')
+    this.name = 'CardLimitError'
+    this.limit = limit
+  }
+}
+
+/** The limits from a refused checkout's body, or null when the body is anything else. */
+function parseCardLimit(body: string): CardLimit | null {
+  try {
+    const parsed = JSON.parse(body) as Partial<CardLimit> & { code?: unknown }
+    const amounts = [parsed.dailyLimitUsdCents, parsed.weeklyLimitUsdCents, parsed.remainingUsdCents]
+    if (parsed.code !== 'NEW_ACCOUNT_CARD_LIMIT' || !amounts.every(n => typeof n === 'number' && Number.isFinite(n))) {
+      return null
+    }
+    const [dailyLimitUsdCents, weeklyLimitUsdCents, remainingUsdCents] = amounts as number[]
+    return { dailyLimitUsdCents, weeklyLimitUsdCents, remainingUsdCents }
+  } catch {
+    return null
+  }
+}
+
 /**
  * Real checkout: POST /credits/checkout via signed-fetch so the server binds the order to
  * the authenticated buyer. Returns the Stripe HOSTED Checkout URL the app redirects to.
@@ -80,7 +109,12 @@ export async function createPackCheckoutReal(packId: string, identity: AuthIdent
     // JSON.stringify drops an undefined value, so an absent zone leaves the body as `{ packId, source }`.
     body: JSON.stringify({ packId, timezone: buyerTimezone(), source: 'website' })
   })
-  if (!res.ok) throw new Error(`checkout ${res.status}: ${await res.text()}`)
+  if (!res.ok) {
+    const body = await res.text()
+    const limit = res.status === 403 ? parseCardLimit(body) : null
+    if (limit) throw new CardLimitError(limit)
+    throw new Error(`checkout ${res.status}: ${body}`)
+  }
   const { orderId, url } = (await res.json()) as { orderId: string; url: string }
   return { orderId, url, mock: false }
 }

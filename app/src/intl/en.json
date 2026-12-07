@@ -5,7 +5,12 @@
     "soldOrRemoved": "This item was just sold or removed.",
     "cantBuyOwn": "You can't buy your own listing.",
     "wrongNetwork": "Your wallet is on {current}. Switch it to {required} to continue.",
-    "walletUnauthorized": "Your wallet blocked this request. Check that it's still connected to the shop and on the right network, then try again."
+    "walletUnauthorized": "Your wallet blocked this request. Check that it's still connected to the shop and on the right network, then try again.",
+    "cardLimit": {
+      "limits": "For security, new accounts can buy up to {daily} a day, and up to {weekly} in their first week.",
+      "remaining": "You can still buy up to {remaining} right now.",
+      "later": "Try again later."
+    }
   },
   "nav": {
     "overview": "Overview",
@@ -253,6 +258,8 @@
     "done": "Done",
     "errorTitle": "Something went wrong",
     "tryAgain": "Try again",
+    "limitTitle": "Purchase limit reached",
+    "choosePack": "Choose another pack",
     "errorCanceled": "You cancelled the request.",
     "errorSignIn": "Sign in to get {currency}.",
     "errorSignInAfterPay": "Your payment went through. Sign in with the same wallet to see your {currency}.",

@@ -1030,6 +1030,10 @@ export const StatusTitle = styled.p`
   &[data-tone='error'] {
     color: ${theme.colors.err};
   }
+
+  &[data-tone='notice'] {
+    color: ${theme.colors.white};
+  }
 `
 
 export const StatusActions = styled.div`
@@ -1042,4 +1046,9 @@ export const ErrorText = styled.p`
   margin: 0;
   font-family: ${theme.font.sans};
   color: ${theme.colors.err};
+
+  &[data-tone='notice'] {
+    max-width: 560px;
+    color: ${theme.colors.white};
+  }
 `

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { ChainId } from '@dcl/schemas'
-import { friendlyError, isRejection } from '~/lib/errors'
+import { cardLimitMessage, friendlyError, isRejection } from '~/lib/errors'
 import { WrongNetworkError } from '~/lib/network'
+import { CardLimitError } from '~/lib/payments-stripe'
 
 const FALLBACK = "Couldn't complete checkout."
 
@@ -50,5 +51,38 @@ describe('friendlyError — wallet state', () => {
 
   it('keeps mapping sale failures when asked to', () => {
     expect(friendlyError(new Error('no active listing'), FALLBACK, { sale: true })).not.toBe(FALLBACK)
+  })
+})
+
+describe('cardLimitMessage', () => {
+  const limit = (remainingUsdCents: number) =>
+    new CardLimitError({ dailyLimitUsdCents: 3000, weeklyLimitUsdCents: 10000, remainingUsdCents })
+
+  it('names both limits and what is left when that still buys the smallest pack', () => {
+    expect(cardLimitMessage(limit(1202))).toBe(
+      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. ' +
+        'You can still buy up to $12.02 right now.'
+    )
+  })
+
+  it('asks to try again later when what is left buys no pack', () => {
+    expect(cardLimitMessage(limit(201))).toBe(
+      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. Try again later.'
+    )
+  })
+
+  it('measures what is left against the packs the screen offers, not the bundled ones', () => {
+    const offered = [{ id: 'pack_10', usd: 9.99, credits: 80 }]
+    expect(cardLimitMessage(limit(700), offered)).toBe(
+      'For security, new accounts can buy up to $30.00 a day, and up to $100.00 in their first week. Try again later.'
+    )
+  })
+
+  it('asks to try again later when the screen offers no packs', () => {
+    expect(cardLimitMessage(limit(1202), [])).toMatch(/Try again later\.$/)
+  })
+
+  it('returns null for any other error, so callers keep their own message', () => {
+    expect(cardLimitMessage(new Error('checkout 500: boom'))).toBeNull()
   })
 })

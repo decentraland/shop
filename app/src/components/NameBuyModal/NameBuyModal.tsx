@@ -18,6 +18,7 @@ import { WarningTriangleIcon } from '~/components/Icons/WarningTriangleIcon'
 import { formatCredits } from '~/lib/currency'
 import { isIapMode } from '~/lib/iap'
 import { hrefFor } from '~/lib/routes'
+import { cardLimitMessage } from '~/lib/errors'
 import { captureError } from '~/lib/monitoring'
 import { createPackCheckout, MAX_OFFER_PACKS, offerablePacks } from '~/lib/payments'
 import { useCreditPacks } from '~/hooks/useCreditPacks'
@@ -352,7 +353,7 @@ export function NameBuyModal({
       }
       // Nothing was charged and nothing was reserved, so TRY AGAIN is safe — and lands back on this same
       // screen, since the balance is still short.
-      setError(t('buyModal.error.creditsCheckout'))
+      setError(cardLimitMessage(e, offerPacks) ?? t('buyModal.error.creditsCheckout'))
       setRetryUnsafe(false)
       setPhase('error')
       /**

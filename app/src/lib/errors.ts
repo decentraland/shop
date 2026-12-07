@@ -1,6 +1,8 @@
 import { t } from '~/intl/i18n'
 import { CURRENCY } from '~/lib/currency'
 import { chainLabel, isWalletUnauthorizedError, isWrongNetworkError } from '~/lib/network'
+import { CREDIT_PACKS, type CreditPack } from '~/lib/payments'
+import { CardLimitError } from '~/lib/payments-stripe'
 
 // Central, safe mapping from a thrown error to a localized, user-facing string. The golden rule:
 // NEVER surface raw backend/exception text to the buyer (it's unpredictable, untranslated, and can
@@ -21,6 +23,32 @@ export function isRejection(e: unknown): boolean {
 export function isInsufficient(e: unknown): boolean {
   const err = e as ErrLike
   return err.code === 402 || err.status === 402 || (err.message ?? '').toLowerCase().includes('insufficient')
+}
+
+const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
+
+/**
+ * What to tell a new account whose checkout went past its card-spend limits, or null for any other error. It names
+ * both limits, and how much is left when that still buys the smallest of `packs`, the packs the screen offers.
+ */
+export function cardLimitMessage(e: unknown, packs: readonly CreditPack[] = CREDIT_PACKS): string | null {
+  if (!(e instanceof CardLimitError)) return null
+  const { dailyLimitUsdCents, weeklyLimitUsdCents, remainingUsdCents } = e.limit
+  const limits = t('errors.cardLimit.limits', {
+    daily: dollars(dailyLimitUsdCents),
+    weekly: dollars(weeklyLimitUsdCents)
+  })
+  const next = cardLimitLeavesRoom(e, packs)
+    ? t('errors.cardLimit.remaining', { remaining: dollars(remainingUsdCents) })
+    : t('errors.cardLimit.later')
+  return `${limits} ${next}`
+}
+
+/** Whether a checkout refused by the new-account card limits left enough room to buy the smallest of `packs`. */
+export function cardLimitLeavesRoom(e: unknown, packs: readonly CreditPack[] = CREDIT_PACKS): boolean {
+  if (!(e instanceof CardLimitError) || packs.length === 0) return false
+  const smallestPackCents = Math.min(...packs.map(p => Math.round(p.usd * 100)))
+  return e.limit.remainingUsdCents >= smallestPackCents
 }
 
 /**

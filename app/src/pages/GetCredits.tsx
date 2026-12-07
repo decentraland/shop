@@ -11,6 +11,7 @@ import { CURRENCY, formatAmount } from '~/lib/currency'
 import { detailRouteFor, NAMES_ROUTE } from '~/lib/routes'
 import { useSeo } from '~/hooks/useSeo'
 import { track, errorCode } from '~/lib/analytics'
+import { cardLimitLeavesRoom, cardLimitMessage } from '~/lib/errors'
 import { captureError } from '~/lib/monitoring'
 import { t } from '~/intl/i18n'
 import { cancelCreditOrder } from '~/lib/credits'
@@ -106,6 +107,9 @@ export function GetCredits() {
   // load, must still render an image rather than a gap.
   const grantedArt = (granted != null ? packs.find(p => p.credits === granted)?.artUrl : undefined) ?? creditCoin
   const [error, setError] = useState<string | null>(null)
+  // Set when the checkout ran into the new-account card limits: 'room' when a smaller pack still fits, 'full' when none
+  // does. It is not a failure, so the panel reads as a notice and points back to the packs.
+  const [limited, setLimited] = useState<'room' | 'full' | null>(null)
   // Gentle "payment canceled" note shown on the pack grid after a cancelled Stripe redirect.
   const [canceledNote, setCanceledNote] = useState(false)
 
@@ -353,11 +357,13 @@ export function GetCredits() {
       } catch (e) {
         captureError(e, { flow: 'get_credits', step: 'checkout', provider: CREDITS_PROVIDER })
         track('Shop Buy Credits Failed', { step: 'checkout', error_code: errorCode(e), pack_usd: pack.usd })
-        setError(friendlyError(e))
+        const limitMessage = cardLimitMessage(e, packs)
+        setLimited(limitMessage === null ? null : cardLimitLeavesRoom(e, packs) ? 'room' : 'full')
+        setError(limitMessage ?? friendlyError(e))
         setPhase('error')
       }
     },
-    [session, signIn, pollForGrant]
+    [session, signIn, pollForGrant, packs]
   )
 
   // Return handling: Stripe's hosted Checkout redirects back to this page with `?order=<id>` on
@@ -434,6 +440,7 @@ export function GetCredits() {
     setSelected(null)
     setGranted(null)
     setError(null)
+    setLimited(null)
     setCanceledNote(false)
   }
 
@@ -577,10 +584,18 @@ export function GetCredits() {
 
       {phase === 'error' && (
         <S.StatusPanel role="alert">
-          <S.StatusTitle data-tone="error">{t('getCredits.errorTitle')}</S.StatusTitle>
-          <S.ErrorText>{error}</S.ErrorText>
+          <S.StatusTitle data-tone={limited ? 'notice' : 'error'} data-testid="credits-status-title">
+            {limited ? t('getCredits.limitTitle') : t('getCredits.errorTitle')}
+          </S.StatusTitle>
+          <S.ErrorText data-tone={limited ? 'notice' : undefined}>{error}</S.ErrorText>
           <S.StatusActions>
-            <S.ActionButton onClick={reset}>{t('getCredits.tryAgain')}</S.ActionButton>
+            <S.ActionButton onClick={reset} data-testid="credits-status-action">
+              {limited === 'room'
+                ? t('getCredits.choosePack')
+                : limited === 'full'
+                  ? t('getCredits.gotIt')
+                  : t('getCredits.tryAgain')}
+            </S.ActionButton>
           </S.StatusActions>
         </S.StatusPanel>
       )}
