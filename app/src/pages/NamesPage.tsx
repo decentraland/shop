@@ -18,11 +18,13 @@ import { Icon } from '~/components/Icon'
 import { CurrencyIcon } from '~/components/CurrencyIcon'
 import { formatCredits } from '~/lib/currency'
 import { NameBuyModal } from '~/components/NameBuyModal'
+import { NamePreview } from '~/components/NamePreview'
 import { t } from '~/intl/i18n'
-import identityIcon from '~/assets/names/identity-icon.svg'
-import worldIcon from '~/assets/names/world-icon.svg'
-import inviteIcon from '~/assets/names/invite-icon.svg'
-import governanceIcon from '~/assets/names/governance-icon.svg'
+import atIcon from '~/assets/names/at-icon.svg'
+import identityArt from '~/assets/names/why-identity.webp'
+import worldArt from '~/assets/names/why-world.webp'
+import inviteArt from '~/assets/names/why-invite.webp'
+import voteArt from '~/assets/names/why-vote.webp'
 import * as S from './NamesPage.styles'
 
 // "Learn More" destinations for the info cards. Public marketing URLs — no secrets.
@@ -51,7 +53,7 @@ export type NamesNavState = {
 }
 
 /**
- * NAMEs purchase page (Figma 1368-353269 desktop / 1368-356251 mobile). A user searches a NAME, sees
+ * NAMEs purchase page. A user searches a NAME, sees
  * live availability, and buys (registers) it with credits. PRIMARY registration only — secondary
  * NAME sales aren't supported in the shop (CreditsManager is Polygon-only; NAMEs live on Ethereum L1).
  */
@@ -87,6 +89,7 @@ export function NamesPage({ onBack }: { onBack: () => void }) {
    * behind someone who has clicked in and then clicked away, and it never restarts on a cleared field.
    */
   const [touched, setTouched] = useState(!!navState?.resumeName)
+  const [focused, setFocused] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
@@ -110,6 +113,8 @@ export function NamesPage({ onBack }: { onBack: () => void }) {
   // The real placeholder stays put for anyone the animation is not for — a screen reader, or a reader
   // who asked for less motion — and is what the field settles on the moment it is touched.
   const placeholder = typed || t('names.inputPlaceholder')
+  // The nametag types the same examples out, so the preview shows what it is for before anyone types.
+  const tagPlaceholder = typed || t('names.nametagPlaceholder')
 
   // Size the input to EXACTLY its text so the NAME sits flush against ".dcl.eth" (a `ch`-based width
   // over-shoots on a proportional font, leaving a big gap). A hidden sizer mirrors the input's glyphs.
@@ -237,96 +242,106 @@ export function NamesPage({ onBack }: { onBack: () => void }) {
 
       <S.Panel>
         <S.Hero>
-          <S.HeroCopy>
-            <S.HeroTitle>{t('names.heroTitle')}</S.HeroTitle>
-            <S.HeroSubtitle>{t('names.heroSubtitle')}</S.HeroSubtitle>
-          </S.HeroCopy>
+          <S.HeroContent>
+            <S.HeroCopy>
+              <S.HeroTitle>{t('names.heroTitle')}</S.HeroTitle>
+              <S.HeroSubtitle>{t('names.heroSubtitle')}</S.HeroSubtitle>
+            </S.HeroCopy>
 
-          <S.SearchBlock>
-            {/* Owns the positioning context for everything that drops out of the input. */}
-            <S.InputWrap data-testid="names-input-wrap">
-              <S.InputRow invalid={status === 'taken'}>
-                <S.InputField>
-                  <S.At aria-hidden>@</S.At>
-                  <S.NameInput
-                    value={value}
-                    onChange={e => setValue(sanitizeNameInput(e.target.value))}
-                    placeholder={placeholder}
-                    aria-label={t('names.inputAria')}
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={NAME_MAX_LENGTH}
-                    onFocus={() => setTouched(true)}
-                    style={{ width: nameWidth != null ? `${nameWidth}px` : undefined }}
-                  />
-                  {/* Mirrors whatever the field is showing, animated placeholder included, so ".dcl.eth"
+            <NamePreview name={value} placeholder={tagPlaceholder} typing={focused} />
+
+            <S.SearchBlock>
+              {/* Owns the positioning context for everything that drops out of the input. */}
+              <S.InputWrap data-testid="names-input-wrap">
+                <S.InputRow invalid={status === 'taken'}>
+                  <S.InputField>
+                    <S.At aria-hidden>
+                      <img src={atIcon} alt="" />
+                    </S.At>
+                    <S.NameInput
+                      value={value}
+                      onChange={e => setValue(sanitizeNameInput(e.target.value))}
+                      placeholder={placeholder}
+                      aria-label={t('names.inputAria')}
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={NAME_MAX_LENGTH}
+                      onFocus={() => {
+                        setTouched(true)
+                        setFocused(true)
+                      }}
+                      onBlur={() => setFocused(false)}
+                      style={{ width: nameWidth != null ? `${nameWidth}px` : undefined }}
+                    />
+                    {/* Mirrors whatever the field is showing, animated placeholder included, so ".dcl.eth"
                       stays glued to it as the example is typed out — down to which weight it is painted
                       in, since the placeholder is lighter than a typed value. */}
-                  <S.Sizer ref={sizerRef} aria-hidden data-placeholder={!value || undefined}>
-                    {value || placeholder}
-                  </S.Sizer>
-                  <S.Suffix>{t('names.suffix')}</S.Suffix>
-                </S.InputField>
-                {value.length > 0 ? (
-                  <S.Counter aria-hidden>
-                    {value.length}/{NAME_MAX_LENGTH}
-                  </S.Counter>
+                    <S.Sizer ref={sizerRef} aria-hidden data-placeholder={!value || undefined}>
+                      {value || placeholder}
+                    </S.Sizer>
+                    <S.Suffix>{t('names.suffix')}</S.Suffix>
+                  </S.InputField>
+                  {value.length > 0 ? (
+                    <S.Counter aria-hidden>
+                      {value.length}/{NAME_MAX_LENGTH}
+                    </S.Counter>
+                  ) : null}
+                  <S.ClaimButton onClick={claim} disabled={!canClaim} data-testid="names-claim">
+                    {claimBtnContent}
+                  </S.ClaimButton>
+                </S.InputRow>
+
+                {/* Absolute so it drops below the input WITHOUT growing the hero. */}
+                {status === 'taken' ? (
+                  <S.TakenBanner role="status" data-testid="names-taken">
+                    <Icon name="info" size={16} aria-hidden />
+                    <span>{t('names.taken')}</span>
+                    <S.TakenOfferLink href={legacyNamesUrl(value)} target="_blank" rel="noopener noreferrer">
+                      {t('names.takenMakeOffer')}
+                      <Icon name="external-link" size={13} aria-hidden />
+                    </S.TakenOfferLink>
+                  </S.TakenBanner>
                 ) : null}
-                <S.ClaimButton onClick={claim} disabled={!canClaim} data-testid="names-claim">
-                  {claimBtnContent}
-                </S.ClaimButton>
-              </S.InputRow>
 
-              {/* Absolute so it drops below the input WITHOUT growing the hero (Figma 1368-354064). */}
-              {status === 'taken' ? (
-                <S.TakenBanner role="status" data-testid="names-taken">
-                  <Icon name="info" size={16} aria-hidden />
-                  <span>{t('names.taken')}</span>
-                  <S.TakenOfferLink href={legacyNamesUrl(value)} target="_blank" rel="noopener noreferrer">
-                    {t('names.takenMakeOffer')}
-                    <Icon name="external-link" size={13} aria-hidden />
-                  </S.TakenOfferLink>
-                </S.TakenBanner>
-              ) : null}
-
-              {/* Floated like the banner above, so the hero keeps its height as these come and go. All one
+                {/* Floated like the banner above, so the hero keeps its height as these come and go. All one
                   chain because they share the slot — two of these at once would stack on top of each other. */}
-              {status === 'checking' ? (
-                <S.StatusFloating tone="muted" role="status" data-testid="names-checking">
-                  {t('names.checking')}
-                </S.StatusFloating>
-              ) : registrationClosed ? (
-                /* Placed ahead of the error branch so it wins the slot: once registration is closed, a
+                {status === 'checking' ? (
+                  <S.StatusFloating tone="muted" role="status" data-testid="names-checking">
+                    {t('names.checking')}
+                  </S.StatusFloating>
+                ) : registrationClosed ? (
+                  /* Placed ahead of the error branch so it wins the slot: once registration is closed, a
                    failed availability probe is beside the point — the user cannot buy either way, and this
                    is the message that gives them somewhere to go. */
-                <S.StatusFloating tone="muted" role="status" data-testid="names-disabled">
-                  <Icon name="info" size={16} aria-hidden />
-                  <span>{t('names.registrationDisabled')}</span>
-                  <S.NoticeLink href={legacyNamesUrl(value)} target="_blank" rel="noopener noreferrer">
-                    {t('names.registrationDisabledLink')}
-                    <Icon name="external-link" size={13} aria-hidden />
-                  </S.NoticeLink>
-                </S.StatusFloating>
-              ) : status === 'error' ? (
-                <S.StatusFloating tone="muted" role="status">
-                  {t('names.checkError')}
-                </S.StatusFloating>
-              ) : status === 'invalid' && !validation.ok && validation.reason === 'too-short' ? (
-                <S.StatusFloating tone="muted" role="status">
-                  {t('names.tooShort', { min: NAME_MIN_LENGTH })}
-                </S.StatusFloating>
-              ) : null}
-            </S.InputWrap>
+                  <S.StatusFloating tone="muted" role="status" data-testid="names-disabled">
+                    <Icon name="info" size={16} aria-hidden />
+                    <span>{t('names.registrationDisabled')}</span>
+                    <S.NoticeLink href={legacyNamesUrl(value)} target="_blank" rel="noopener noreferrer">
+                      {t('names.registrationDisabledLink')}
+                      <Icon name="external-link" size={13} aria-hidden />
+                    </S.NoticeLink>
+                  </S.StatusFloating>
+                ) : status === 'error' ? (
+                  <S.StatusFloating tone="muted" role="status">
+                    {t('names.checkError')}
+                  </S.StatusFloating>
+                ) : status === 'invalid' && !validation.ok && validation.reason === 'too-short' ? (
+                  <S.StatusFloating tone="muted" role="status">
+                    {t('names.tooShort', { min: NAME_MIN_LENGTH })}
+                  </S.StatusFloating>
+                ) : null}
+              </S.InputWrap>
 
-            <S.ClaimButtonMobile onClick={claim} disabled={!canClaim}>
-              {claimBtnContent}
-            </S.ClaimButtonMobile>
+              <S.ClaimButtonMobile onClick={claim} disabled={!canClaim}>
+                {claimBtnContent}
+              </S.ClaimButtonMobile>
 
-            {/* Announce availability to assistive tech (Figma signals it only by enabling the button). */}
-            <S.SrOnly role="status" aria-live="polite">
-              {status === 'available' ? t('names.available', { name: value }) : ''}
-            </S.SrOnly>
-          </S.SearchBlock>
+              {/* Announce availability to assistive tech; visually it shows only as the button enabling. */}
+              <S.SrOnly role="status" aria-live="polite">
+                {status === 'available' ? t('names.available', { name: value }) : ''}
+              </S.SrOnly>
+            </S.SearchBlock>
+          </S.HeroContent>
         </S.Hero>
 
         <S.Why>
@@ -336,14 +351,26 @@ export function NamesPage({ onBack }: { onBack: () => void }) {
           </S.WhyHead>
           <S.Cards>
             <S.Card>
-              <S.CardIcon src={identityIcon} alt="" />
+              <S.CardThumb data-art="identity">
+                <S.CardArt>
+                  <S.CardArtFrame data-art="identity">
+                    <img src={identityArt} alt="" />
+                  </S.CardArtFrame>
+                </S.CardArt>
+              </S.CardThumb>
               <S.CardInfo>
                 <S.CardTitle>{t('names.why1Title')}</S.CardTitle>
                 <S.CardText>{t('names.why1')}</S.CardText>
               </S.CardInfo>
             </S.Card>
             <S.Card>
-              <S.CardIcon src={worldIcon} alt="" />
+              <S.CardThumb data-art="world">
+                <S.CardArt>
+                  <S.CardArtFrame data-art="world">
+                    <img src={worldArt} alt="" />
+                  </S.CardArtFrame>
+                </S.CardArt>
+              </S.CardThumb>
               <S.CardInfo>
                 <S.CardTitle>{t('names.why2Title')}</S.CardTitle>
                 <S.CardText>
@@ -356,14 +383,26 @@ export function NamesPage({ onBack }: { onBack: () => void }) {
               </S.CardInfo>
             </S.Card>
             <S.Card>
-              <S.CardIcon src={inviteIcon} alt="" />
+              <S.CardThumb data-art="invite">
+                <S.CardArt>
+                  <S.CardArtFrame data-art="invite">
+                    <img src={inviteArt} alt="" />
+                  </S.CardArtFrame>
+                </S.CardArt>
+              </S.CardThumb>
               <S.CardInfo>
                 <S.CardTitle>{t('names.why3Title')}</S.CardTitle>
                 <S.CardText>{t('names.why3')}</S.CardText>
               </S.CardInfo>
             </S.Card>
             <S.Card>
-              <S.CardIcon src={governanceIcon} alt="" />
+              <S.CardThumb data-art="vote">
+                <S.CardArt>
+                  <S.CardArtFrame data-art="vote">
+                    <img src={voteArt} alt="" />
+                  </S.CardArtFrame>
+                </S.CardArt>
+              </S.CardThumb>
               <S.CardInfo>
                 <S.CardTitle>{t('names.why4Title')}</S.CardTitle>
                 <S.CardText>{t('names.why4')}</S.CardText>

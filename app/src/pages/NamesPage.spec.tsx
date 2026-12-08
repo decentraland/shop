@@ -123,6 +123,32 @@ describe('NamesPage', () => {
     expect(screen.getByTestId('names-input-wrap')).toContainElement(hint)
   })
 
+  describe('when a NAME is typed', () => {
+    beforeEach(async () => {
+      checkNameAvailability.mockReturnValue(new Promise(() => {}))
+      renderPage()
+      await userEvent.type(screen.getByLabelText('Search for a NAME'), 'Testi')
+    })
+
+    it('should write it into the nametag over the avatar', () => {
+      expect(screen.getByTestId('name-preview-name')).toHaveTextContent('Testi')
+    })
+
+    it('should trail it with a caret while the field has focus', () => {
+      expect(screen.getByTestId('name-preview-caret')).toBeInTheDocument()
+    })
+
+    describe('and the field loses focus', () => {
+      beforeEach(async () => {
+        await userEvent.tab()
+      })
+
+      it('should drop the caret from the nametag', () => {
+        expect(screen.queryByTestId('name-preview-caret')).not.toBeInTheDocument()
+      })
+    })
+  })
+
   it('should enable claim when the name is available', async () => {
     checkNameAvailability.mockResolvedValue('available')
     renderPage()
