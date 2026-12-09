@@ -216,7 +216,7 @@ export function Cart() {
   // Validate each line's live trade when the cart page is open (optimistic — every line renders as
   // buyable until its trade actually resolves as sold-out / gone / expired). Bounded to the cart's
   // lines, cached ~30s, revalidated on refocus.
-  const availability = useCartAvailability(items)
+  const availability = useCartAvailability(items, true, !busy && !review)
   const isBuyable = (i: CatalogItem) => isLineBuyable(availability[i.id])
   // Everything below counts / sums only the lines still buyable — an unavailable line is excluded from
   // the total and from checkout, but stays visible (with its reason) so the buyer can remove it.

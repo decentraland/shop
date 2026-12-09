@@ -672,10 +672,8 @@ describe('when handing a cart line to the item page', () => {
     line = item({ priceCredits: 39, quantity: 3, addedPriceCredits: 66, source: 'outfit', outfitId: 'o1' })
   })
 
-  it('should drop the cart-only fields', () => {
-    expect(Object.keys(catalogItemOf(line))).not.toEqual(
-      expect.arrayContaining(['quantity', 'addedPriceCredits', 'source', 'outfitId'])
-    )
+  it.each(['quantity', 'addedPriceCredits', 'source', 'outfitId'])('should drop the cart-only %s', key => {
+    expect(catalogItemOf(line)).not.toHaveProperty(key)
   })
 
   it('should keep the catalog item itself', () => {

@@ -18,9 +18,15 @@ import { checkLine, liveLineCredits, type CartLineAvailability } from '~/lib/car
  * the item page no longer did.
  *
  * @param enabled gate the network work to when the cart is actually visible (drawer/page open).
+ * @param syncing whether a moved price is written to the cart; off while checkout is reviewing or paying, so the
+ *   price checkout compares against is the one the buyer was shown.
  * @returns a map of cart-line id → its resolved availability (defaulting to 'available').
  */
-export function useCartAvailability(items: CartItem[], enabled = true): Record<string, CartLineAvailability> {
+export function useCartAvailability(
+  items: CartItem[],
+  enabled = true,
+  syncing = true
+): Record<string, CartLineAvailability> {
   const syncPrices = useCart(s => s.syncPrices)
   const { data: rate } = useManaRate(enabled && items.length > 0)
   const results = useQueries({
@@ -47,7 +53,7 @@ export function useCartAvailability(items: CartItem[], enabled = true): Record<s
   })
 
   // Serialized so the effect runs when a price actually moves, not on every render's fresh object.
-  const movedKey = enabled ? JSON.stringify(moved) : '{}'
+  const movedKey = enabled && syncing ? JSON.stringify(moved) : '{}'
   useEffect(() => {
     if (movedKey !== '{}') syncPrices(JSON.parse(movedKey) as Record<string, number>)
   }, [movedKey, syncPrices])
