@@ -7,7 +7,7 @@ vi.mock('~/lib/analytics', () => ({
   creditsToUsd: (credits: number) => Math.round(credits * 10) / 100
 }))
 
-import { useCart, priceMove, type CartItem } from './cart'
+import { useCart, priceMove, catalogItemOf, type CartItem } from './cart'
 import { track } from '~/lib/analytics'
 
 const trackMock = vi.mocked(track)
@@ -618,6 +618,20 @@ describe('when the cart syncs live prices', () => {
     })
   })
 
+  describe('and the line is already at the live price', () => {
+    let before: CartItem[]
+
+    beforeEach(() => {
+      useCart.getState().add(item({ priceCredits: 39 }))
+      before = useCart.getState().items
+      useCart.getState().syncPrices({ t1: 39 })
+    })
+
+    it('should keep the same items, so nothing re-renders or rewrites the saved cart', () => {
+      expect(useCart.getState().items).toBe(before)
+    })
+  })
+
   describe('and the update names a line that is not in the cart', () => {
     let before: CartItem[]
 
@@ -648,5 +662,23 @@ describe('when reading which way a price moved', () => {
 
   it('should say nothing for a line with no added price', () => {
     expect(priceMove({ priceCredits: 20 })).toBeNull()
+  })
+})
+
+describe('when handing a cart line to the item page', () => {
+  let line: CartItem
+
+  beforeEach(() => {
+    line = item({ priceCredits: 39, quantity: 3, addedPriceCredits: 66, source: 'outfit', outfitId: 'o1' })
+  })
+
+  it('should drop the cart-only fields', () => {
+    expect(Object.keys(catalogItemOf(line))).not.toEqual(
+      expect.arrayContaining(['quantity', 'addedPriceCredits', 'source', 'outfitId'])
+    )
+  })
+
+  it('should keep the catalog item itself', () => {
+    expect(catalogItemOf(line)).toMatchObject({ id: 't1', name: 'Hat', priceCredits: 39 })
   })
 })

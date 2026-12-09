@@ -28,7 +28,11 @@ const cart = {
 }
 vi.mock('~/store/cart', async importActual => {
   const actual = await importActual<typeof import('~/store/cart')>()
-  return { priceMove: actual.priceMove, useCart: (sel: (s: typeof cart) => unknown) => sel(cart) }
+  return {
+    priceMove: actual.priceMove,
+    catalogItemOf: actual.catalogItemOf,
+    useCart: (sel: (s: typeof cart) => unknown) => sel(cart)
+  }
 })
 
 import { CartPopover } from '~/components/CartPopover'

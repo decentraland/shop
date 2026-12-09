@@ -48,6 +48,19 @@ export function priceMove(item: Pick<CartItem, 'priceCredits' | 'addedPriceCredi
   return item.priceCredits > item.addedPriceCredits ? 'up' : 'down'
 }
 
+/**
+ * A cart line as the catalog item it came from, for handing to the item page: cart-only fields such as
+ * `quantity` would otherwise ride along into a fresh add from there.
+ */
+export function catalogItemOf(line: CartItem): CatalogItem {
+  const item: Partial<CartItem> = { ...line }
+  delete item.quantity
+  delete item.addedPriceCredits
+  delete item.source
+  delete item.outfitId
+  return item as CatalogItem
+}
+
 // Primary (mint) lines carry an itemId and no tokenId; secondary lines carry a specific tokenId.
 const isPrimaryLine = (item: { tokenId?: string }): boolean => !item.tokenId
 
@@ -238,13 +251,17 @@ export const useCart = create<CartState>()(
       // A line saved before addedPriceCredits existed takes its stored price as the added one, which is what it
       // was: the cart never moved a price before this.
       syncPrices: prices =>
-        set(s => ({
-          items: s.items.map(i => {
+        set(s => {
+          let changed = false
+          const items = s.items.map(i => {
             const live = prices[i.id]
             if (live === undefined || live === i.priceCredits) return i
+            changed = true
             return { ...i, addedPriceCredits: i.addedPriceCredits ?? i.priceCredits, priceCredits: live }
           })
-        })),
+          // The drawer and /cart can both report the same move; the second report must not rewrite the cart.
+          return changed ? { items } : s
+        }),
       // The cart is persisted under one global key, so without this a second account on the same device
       // rehydrates the first one's cart (the account-switch handler reloads the page rather than purging
       // stores). Three cases, and only one of them empties the cart:

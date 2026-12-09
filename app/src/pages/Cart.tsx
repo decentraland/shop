@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCart, priceMove } from '~/store/cart'
+import { useCart, priceMove, catalogItemOf } from '~/store/cart'
 import { useFavorites, favoriteKey } from '~/store/favorites'
 import { useWallet } from '~/store/wallet'
 import { stashResumeIntent, takeResumeIntent } from '~/lib/auth-return'
@@ -1406,6 +1406,7 @@ export function Cart() {
                   // Whole-item deep link (same route the browse cards use): a token line → /token, a
                   // catalog line → /item (see lib/routes). The PDP re-hydrates from the passed state.
                   const detailPath = detailRouteFor(item)
+                  const linkState = { item: catalogItemOf(item), tradeId: item.tradeId }
                   // Live availability (optimistically 'available' until the trade resolves otherwise).
                   const status = availability[item.id]
                   const unavailable = !isLineBuyable(status)
@@ -1416,7 +1417,7 @@ export function Cart() {
                       <S.Thumb data-thumb style={rarityTileStyle(item.rarity)}>
                         <CategoryFlap item={item} size="sm" testId="cart-line-flap" />
                         {detailPath ? (
-                          <S.ThumbLink to={detailPath} state={{ item, tradeId: item.tradeId }} aria-label={item.name}>
+                          <S.ThumbLink to={detailPath} state={linkState} aria-label={item.name}>
                             {item.thumbnail ? <img src={item.thumbnail} alt={item.name} /> : null}
                           </S.ThumbLink>
                         ) : item.thumbnail ? (
@@ -1426,7 +1427,7 @@ export function Cart() {
                       <S.Info>
                         <S.Desc data-desc>
                           {detailPath ? (
-                            <S.NameLink to={detailPath} state={{ item, tradeId: item.tradeId }} title={item.name}>
+                            <S.NameLink to={detailPath} state={linkState} title={item.name}>
                               {item.name}
                             </S.NameLink>
                           ) : (
@@ -1501,6 +1502,7 @@ export function Cart() {
                                 <S.PriceIco /> <Price credits={lineSubtotal} />
                                 {wasPrice !== undefined ? (
                                   <S.PriceWas data-testid="cart-line-price-was">
+                                    <S.SrOnly>{t('cart.priceWas')}</S.SrOnly>
                                     <Price credits={wasPrice * qty} />
                                   </S.PriceWas>
                                 ) : null}

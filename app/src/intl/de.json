@@ -221,6 +221,7 @@
       "down": "Preis gesunken",
       "up": "Preis gestiegen"
     },
+    "priceWas": "Vorheriger Preis",
     "youMightAlsoLike": "Das könnte dir auch gefallen",
     "error": {
       "insufficient": "Du hast nicht genug {currency} – kauf zuerst welche dazu.",

@@ -221,6 +221,7 @@
       "down": "Price dropped",
       "up": "Price went up"
     },
+    "priceWas": "Previous price",
     "youMightAlsoLike": "You might also like",
     "error": {
       "insufficient": "You don't have enough {currency} — get more first.",

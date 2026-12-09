@@ -5,7 +5,7 @@ import { Icon } from '~/components/Icon'
 import { CheckCircleIcon } from '~/components/Icons/CheckCircleIcon'
 import { EmptyState } from '~/components/EmptyState'
 import cartEmptyIllustration from '~/assets/empty/cart-empty.svg'
-import { useCart, priceMove, type CartItem } from '~/store/cart'
+import { useCart, priceMove, catalogItemOf, type CartItem } from '~/store/cart'
 import { t } from '~/intl/i18n'
 import { formatCredits, formatCreditsFull } from '~/lib/currency'
 import { rarityTileStyle } from '~/lib/rarity'
@@ -40,7 +40,7 @@ function CartRow({
   const unavailable = !isLineBuyable(status)
   const unavailableLabel = status === 'sold-out' ? t('cart.availability.soldOut') : t('cart.availability.unavailable')
   const detailPath = detailRouteFor(item)
-  const linkState = { item, tradeId: item.tradeId }
+  const linkState = { item: catalogItemOf(item), tradeId: item.tradeId }
   const move = unavailable ? null : priceMove(item)
   // A modified or middle click opens the item in a new tab, so the drawer stays open in this one.
   const closeUnlessNewTab = (e: MouseEvent) => {
@@ -120,6 +120,7 @@ function CartRow({
                 {formatCredits(subtotal)}
                 {move && item.addedPriceCredits !== undefined ? (
                   <S.PriceWas data-testid="cart-drawer-price-was">
+                    <S.SrOnly>{t('cart.priceWas')}</S.SrOnly>
                     {formatCredits(item.addedPriceCredits * qty)}
                   </S.PriceWas>
                 ) : null}

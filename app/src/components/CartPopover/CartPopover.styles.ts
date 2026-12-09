@@ -2,6 +2,7 @@ import styled from '@emotion/styled'
 import { keyframes } from '@emotion/react'
 import { Link } from 'react-router-dom'
 import { theme } from '~/styles/theme'
+import { visuallyHidden } from '~/styles/a11y'
 import { checkoutCtaCss } from '~/styles/cta.styles'
 import { CurrencyIcon } from '~/components/CurrencyIcon'
 import { CreatorBadge } from '~/components/CreatorBadge'
@@ -243,6 +244,10 @@ export const PriceMove = styled.span`
   &[data-direction='up'] {
     color: ${colors.orange};
   }
+`
+
+export const SrOnly = styled.span`
+  ${visuallyHidden}
 `
 
 export const PriceWas = styled.span`
