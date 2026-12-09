@@ -2,6 +2,7 @@ import styled from '@emotion/styled'
 import { keyframes } from '@emotion/react'
 import { Link } from 'react-router-dom'
 import { theme } from '~/styles/theme'
+import { visuallyHidden } from '~/styles/a11y'
 import { checkoutCtaCss } from '~/styles/cta.styles'
 import { CurrencyIcon } from '~/components/CurrencyIcon'
 import { CreatorBadge } from '~/components/CreatorBadge'
@@ -202,6 +203,59 @@ export const Name = styled.div`
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-right: 28px; /* clear the delete button */
+`
+
+export const NameLink = styled(Link)`
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: ${colors.softWhite};
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 28px; /* clear the delete button */
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+`
+
+export const ThumbLink = styled(Link)`
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+`
+
+// Up is the one a buyer needs to notice before paying, so it takes the warning colour; down reads as good news.
+export const PriceMove = styled.span`
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+
+  &[data-direction='down'] {
+    color: ${colors.successBorder};
+  }
+  &[data-direction='up'] {
+    color: ${colors.orange};
+  }
+`
+
+export const SrOnly = styled.span`
+  ${visuallyHidden}
+`
+
+export const PriceWas = styled.span`
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: ${colors.gray4};
+  text-decoration: line-through;
 `
 
 export const By = styled(CreatorBadge)`

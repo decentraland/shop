@@ -1,19 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { Trade } from '@dcl/schemas'
+import { TradeAssetType, type Trade } from '@dcl/schemas'
 import type { CatalogItem } from '~/lib/api'
 
 // Only resolveLiveTrade is stubbed; usdWeiToCents + TradeNotFoundError stay real so the classifier and
 // the not-found branch exercise the production code paths.
 vi.mock('~/lib/api', async importActual => {
   const actual = await importActual<typeof import('~/lib/api')>()
-  return { ...actual, resolveLiveTrade: vi.fn(), fetchStoreMintState: vi.fn() }
+  return { ...actual, resolveLiveTrade: vi.fn(), fetchStoreMintState: vi.fn(), fetchUnifiedListingForItem: vi.fn() }
 })
 
-import { resolveLiveTrade, fetchStoreMintState, TradeNotFoundError } from '~/lib/api'
-import { classifyTrade, classifyStoreMint, isLineBuyable, resolveLineAvailability } from '~/lib/cart-availability'
+import { resolveLiveTrade, fetchStoreMintState, fetchUnifiedListingForItem, TradeNotFoundError } from '~/lib/api'
+import {
+  checkLine,
+  classifyTrade,
+  classifyStoreMint,
+  isLineBuyable,
+  liveLineCredits,
+  resolveLineAvailability,
+  type LiveQuote
+} from '~/lib/cart-availability'
+import type { ManaRate } from '~/lib/mana-convert'
+import type { ListingCoupon } from '~/lib/trade-encoding'
 
 const resolveMock = vi.mocked(resolveLiveTrade)
 const storeMock = vi.mocked(fetchStoreMintState)
+const listingMock = vi.mocked(fetchUnifiedListingForItem)
 
 // The Amoy V2 marketplace and the Polygon V3 one: real addresses, because the classifier reads the contract
 // registry to check that a trade names a marketplace deployed on its chain.
@@ -40,6 +51,7 @@ describe('cart-availability', () => {
   beforeEach(() => {
     resolveMock.mockReset()
     storeMock.mockReset()
+    listingMock.mockReset()
   })
 
   describe('classifyTrade', () => {
@@ -210,6 +222,158 @@ describe('cart-availability', () => {
       resolveMock.mockResolvedValueOnce(trade(3))
       await expect(resolveLineAvailability(primary as CatalogItem)).resolves.toBe('available')
       expect(storeMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('checkLine', () => {
+    describe('when a store line is still mintable', () => {
+      beforeEach(() => {
+        storeMock.mockResolvedValueOnce({ priceWei: '75000000000000000000', available: 30 })
+      })
+
+      it('should return the live mint price as its quote', async () => {
+        await expect(checkLine(mint as CatalogItem)).resolves.toEqual({
+          status: 'available',
+          quote: { kind: 'store', priceWei: '75000000000000000000' }
+        })
+      })
+    })
+
+    describe('when a store line is sold out', () => {
+      beforeEach(() => {
+        storeMock.mockResolvedValueOnce({ priceWei: '75000000000000000000', available: 0 })
+      })
+
+      it('should return no quote', async () => {
+        await expect(checkLine(mint as CatalogItem)).resolves.toEqual({ status: 'sold-out' })
+      })
+    })
+
+    describe('when a trade line resolves to a live listing', () => {
+      let live: Trade
+
+      beforeEach(() => {
+        live = trade(4)
+        resolveMock.mockResolvedValueOnce(live)
+      })
+
+      it('should return the trade as its quote, with no coupon for a line that never claimed one', async () => {
+        await expect(checkLine(primary as CatalogItem)).resolves.toEqual({
+          status: 'available',
+          quote: { kind: 'trade', trade: live, coupon: undefined }
+        })
+      })
+    })
+
+    describe('when a trade line has expired', () => {
+      beforeEach(() => {
+        resolveMock.mockResolvedValueOnce(trade(4, Date.now() - 60_000))
+      })
+
+      it('should return no quote', async () => {
+        await expect(checkLine(primary as CatalogItem)).resolves.toEqual({ status: 'unavailable' })
+      })
+    })
+
+    describe('when a line that claimed a discount cannot look the discount up', () => {
+      beforeEach(() => {
+        resolveMock.mockResolvedValueOnce(trade(4))
+        listingMock.mockRejectedValueOnce(new Error('network down'))
+      })
+
+      it('should keep the line available but return no quote, so its price does not move', async () => {
+        await expect(checkLine({ ...primary, coupon: {} as ListingCoupon } as CatalogItem)).resolves.toEqual({
+          status: 'available'
+        })
+      })
+    })
+
+    describe('when a line that claimed a discount finds the sale has ended', () => {
+      let live: Trade
+
+      beforeEach(() => {
+        live = trade(4)
+        resolveMock.mockResolvedValueOnce(live)
+        listingMock.mockResolvedValueOnce(null)
+      })
+
+      it('should quote the trade at its list price', async () => {
+        await expect(checkLine({ ...primary, coupon: {} as ListingCoupon } as CatalogItem)).resolves.toEqual({
+          status: 'available',
+          quote: { kind: 'trade', trade: live, coupon: undefined }
+        })
+      })
+    })
+
+    describe('when a primary trade line lost its trade but the item can still be minted', () => {
+      beforeEach(() => {
+        resolveMock.mockRejectedValueOnce(new TradeNotFoundError('trade-1'))
+        storeMock.mockResolvedValueOnce({ priceWei: '75000000000000000000', available: 30 })
+      })
+
+      it('should report it available with no quote, since checkout never charges a trade line the mint price', async () => {
+        await expect(checkLine(primary as CatalogItem)).resolves.toEqual({ status: 'available' })
+      })
+    })
+  })
+
+  describe('liveLineCredits', () => {
+    // $0.052 per MANA, the oracle's 18-decimal shape.
+    const rate: ManaRate = { rate: 52n * 10n ** 15n, decimals: 18 }
+
+    describe('when the quote is a MANA-priced mint and the rate is known', () => {
+      let quote: LiveQuote
+
+      beforeEach(() => {
+        quote = { kind: 'store', priceWei: '75000000000000000000' }
+      })
+
+      it('should price it at the current rate, rounded up to whole credits', () => {
+        expect(liveLineCredits(quote, rate)).toBe(39)
+      })
+    })
+
+    describe('when the quote is a MANA-priced mint and the rate has not loaded', () => {
+      let quote: LiveQuote
+
+      beforeEach(() => {
+        quote = { kind: 'store', priceWei: '75000000000000000000' }
+      })
+
+      it('should return null rather than guess a price', () => {
+        expect(liveLineCredits(quote, undefined)).toBeNull()
+      })
+    })
+
+    describe('when the quote is a USD-pegged trade', () => {
+      let quote: LiveQuote
+
+      beforeEach(() => {
+        const listed = trade(4.1)
+        quote = {
+          kind: 'trade',
+          trade: {
+            ...listed,
+            received: [{ ...listed.received[0], assetType: TradeAssetType.USD_PEGGED_MANA }]
+          } as Trade
+        }
+      })
+
+      it('should price it without needing a rate', () => {
+        expect(liveLineCredits(quote, undefined)).toBe(41)
+      })
+    })
+
+    describe('when the trade carries no price', () => {
+      let quote: LiveQuote
+
+      beforeEach(() => {
+        quote = { kind: 'trade', trade: trade(0) }
+      })
+
+      it('should return null', () => {
+        expect(liveLineCredits(quote, rate)).toBeNull()
+      })
     })
   })
 })

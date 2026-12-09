@@ -37,7 +37,29 @@ export type CartProvenance = { source?: AddToCartSource; outfitId?: string }
 // A cart line: a catalog item plus how many units of it the buyer wants. Quantity is meaningful ONLY
 // for PRIMARY (mint) lines — a buyer can mint N copies up to the remaining supply (`available`). A
 // SECONDARY line is a single unique token (tokenId), so it stays locked at quantity 1.
-export type CartItem = CatalogItem & CartProvenance & { quantity: number }
+//
+// `addedPriceCredits` is the unit price when the line entered the cart. `priceCredits` follows the live price
+// (see syncPrices), so the two differing is what tells the buyer the price moved since they added it.
+export type CartItem = CatalogItem & CartProvenance & { quantity: number; addedPriceCredits?: number }
+
+/** Which way a line's price moved since it was added, or null when it has not. */
+export function priceMove(item: Pick<CartItem, 'priceCredits' | 'addedPriceCredits'>): 'up' | 'down' | null {
+  if (item.addedPriceCredits === undefined || item.addedPriceCredits === item.priceCredits) return null
+  return item.priceCredits > item.addedPriceCredits ? 'up' : 'down'
+}
+
+/**
+ * A cart line as the catalog item it came from, for handing to the item page: cart-only fields such as
+ * `quantity` would otherwise ride along into a fresh add from there.
+ */
+export function catalogItemOf(line: CartItem): CatalogItem {
+  const item: Partial<CartItem> = { ...line }
+  delete item.quantity
+  delete item.addedPriceCredits
+  delete item.source
+  delete item.outfitId
+  return item as CatalogItem
+}
 
 // Primary (mint) lines carry an itemId and no tokenId; secondary lines carry a specific tokenId.
 const isPrimaryLine = (item: { tokenId?: string }): boolean => !item.tokenId
@@ -68,10 +90,12 @@ type CartState = {
   /** -1 unit on a PRIMARY line, floored at 1 (removal is the trash button, not the stepper). */
   decrement: (id: string, surface: CartSurface) => void
   clear: () => void
+  /** Move lines to their live unit price (keyed by line id), remembering the price each was added at. */
+  syncPrices: (prices: Record<string, number>) => void
   /** Point the cart at a session (address, or null when signed out) — see the action for the policy. */
   reloadFor: (address: string | null) => void
   /** Restore a cart snapshot (used to resume checkout after a Stripe top-up redirect wiped the store). */
-  restore: (items: Array<CatalogItem & CartProvenance & { quantity?: number }>) => void
+  restore: (items: Array<CatalogItem & CartProvenance & { quantity?: number; addedPriceCredits?: number }>) => void
   setOpen: (open: boolean) => void
   setFittingOpen: (open: boolean) => void
 }
@@ -109,7 +133,9 @@ const trackQuantityChange = (
 
 // Coerce a persisted/restored line to a valid CartItem: default a missing/invalid quantity to 1
 // (backward-compat with carts saved before quantity existed), and never let a secondary line exceed 1.
-const withQuantity = (item: CatalogItem & CartProvenance & { quantity?: number }): CartItem => {
+const withQuantity = (
+  item: CatalogItem & CartProvenance & { quantity?: number; addedPriceCredits?: number }
+): CartItem => {
   const raw = Math.floor(item.quantity ?? 1)
   const quantity = isPrimaryLine(item) ? Math.max(1, Number.isFinite(raw) ? raw : 1) : 1
   return { ...item, quantity }
@@ -156,7 +182,7 @@ export const useCart = create<CartState>()(
                 justAddedCount: (s.open ? s.justAddedCount : 0) + 1
               }
             : {
-                items: [...s.items, withQuantity({ ...item, source, outfitId })],
+                items: [...s.items, withQuantity({ ...item, source, outfitId, addedPriceCredits: item.priceCredits })],
                 open: true,
                 // The drawer is the surface an add raises; belt and braces so no path can leave the fitting
                 // room open over the page the buyer is actually looking at.
@@ -222,6 +248,20 @@ export const useCart = create<CartState>()(
         trackQuantityChange(before, get().items, 'decrease', surface)
       },
       clear: () => set({ items: [], justAddedCount: 0, fittingOpen: false }),
+      // A line saved before addedPriceCredits existed takes its stored price as the added one, which is what it
+      // was: the cart never moved a price before this.
+      syncPrices: prices =>
+        set(s => {
+          let changed = false
+          const items = s.items.map(i => {
+            const live = prices[i.id]
+            if (live === undefined || live === i.priceCredits) return i
+            changed = true
+            return { ...i, addedPriceCredits: i.addedPriceCredits ?? i.priceCredits, priceCredits: live }
+          })
+          // The drawer and /cart can both report the same move; the second report must not rewrite the cart.
+          return changed ? { items } : s
+        }),
       // The cart is persisted under one global key, so without this a second account on the same device
       // rehydrates the first one's cart (the account-switch handler reloads the page rather than purging
       // stores). Three cases, and only one of them empties the cart:

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCart } from '~/store/cart'
+import { useCart, priceMove, catalogItemOf } from '~/store/cart'
 import { useFavorites, favoriteKey } from '~/store/favorites'
 import { useWallet } from '~/store/wallet'
 import { stashResumeIntent, takeResumeIntent } from '~/lib/auth-return'
@@ -216,7 +216,7 @@ export function Cart() {
   // Validate each line's live trade when the cart page is open (optimistic — every line renders as
   // buyable until its trade actually resolves as sold-out / gone / expired). Bounded to the cart's
   // lines, cached ~30s, revalidated on refocus.
-  const availability = useCartAvailability(items)
+  const availability = useCartAvailability(items, true, !busy && !review)
   const isBuyable = (i: CatalogItem) => isLineBuyable(availability[i.id])
   // Everything below counts / sums only the lines still buyable — an unavailable line is excluded from
   // the total and from checkout, but stays visible (with its reason) so the buyer can remove it.
@@ -1386,7 +1386,15 @@ export function Cart() {
                 {items.map(item => {
                   const line = lineById.get(item.id)
                   const livePrice = line ? line.priceCredits : item.priceCredits
-                  const changed = !!line && line.priceCredits !== item.priceCredits
+                  // Struck-through beside the live price: what the buyer last saw (a pending review moved
+                  // it), else the price the line was added at.
+                  const wasPrice =
+                    line && line.priceCredits !== item.priceCredits
+                      ? item.priceCredits
+                      : priceMove(item)
+                        ? item.addedPriceCredits
+                        : undefined
+                  const move = wasPrice === undefined ? null : livePrice > wasPrice ? 'up' : 'down'
                   // Quantity is only a primary (mint) concept; a secondary token is a single unique unit.
                   const isPrimary = !item.tokenId
                   const qty = item.quantity
@@ -1398,6 +1406,7 @@ export function Cart() {
                   // Whole-item deep link (same route the browse cards use): a token line → /token, a
                   // catalog line → /item (see lib/routes). The PDP re-hydrates from the passed state.
                   const detailPath = detailRouteFor(item)
+                  const linkState = { item: catalogItemOf(item), tradeId: item.tradeId }
                   // Live availability (optimistically 'available' until the trade resolves otherwise).
                   const status = availability[item.id]
                   const unavailable = !isLineBuyable(status)
@@ -1408,7 +1417,7 @@ export function Cart() {
                       <S.Thumb data-thumb style={rarityTileStyle(item.rarity)}>
                         <CategoryFlap item={item} size="sm" testId="cart-line-flap" />
                         {detailPath ? (
-                          <S.ThumbLink to={detailPath} state={{ item, tradeId: item.tradeId }} aria-label={item.name}>
+                          <S.ThumbLink to={detailPath} state={linkState} aria-label={item.name}>
                             {item.thumbnail ? <img src={item.thumbnail} alt={item.name} /> : null}
                           </S.ThumbLink>
                         ) : item.thumbnail ? (
@@ -1418,13 +1427,18 @@ export function Cart() {
                       <S.Info>
                         <S.Desc data-desc>
                           {detailPath ? (
-                            <S.NameLink to={detailPath} state={{ item, tradeId: item.tradeId }} title={item.name}>
+                            <S.NameLink to={detailPath} state={linkState} title={item.name}>
                               {item.name}
                             </S.NameLink>
                           ) : (
                             <S.Name title={item.name}>{item.name}</S.Name>
                           )}
                           {item.creator ? <S.Creator address={item.creator} linkToProfile hidePrefix /> : null}
+                          {move && !unavailable ? (
+                            <S.PriceMove data-direction={move} data-testid="cart-line-price-move">
+                              {move === 'down' ? t('cart.priceMove.down') : t('cart.priceMove.up')}
+                            </S.PriceMove>
+                          ) : null}
                           {/* A line with no tokenId is a fresh mint, i.e. bought straight from the creator
                               (Figma 1553-317153 "Tag-Creator") — the same rule the stepper uses to decide a
                               line supports quantity. Resales carry a tokenId and get no chip.
@@ -1486,9 +1500,10 @@ export function Cart() {
                               ) : null}
                               <S.Price>
                                 <S.PriceIco /> <Price credits={lineSubtotal} />
-                                {changed ? (
-                                  <S.PriceWas>
-                                    <Price credits={item.priceCredits * qty} />
+                                {wasPrice !== undefined ? (
+                                  <S.PriceWas data-testid="cart-line-price-was">
+                                    <S.SrOnly>{t('cart.priceWas')}</S.SrOnly>
+                                    <Price credits={wasPrice * qty} />
                                   </S.PriceWas>
                                 ) : null}
                               </S.Price>
