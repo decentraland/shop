@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import type { CartItem } from '~/store/cart'
-import { resolveLineAvailability, type CartLineAvailability } from '~/lib/cart-availability'
+import { useCart, type CartItem } from '~/store/cart'
+import { useManaRate } from '~/hooks/useManaRate'
+import { checkLine, liveLineCredits, type CartLineAvailability } from '~/lib/cart-availability'
 
 /**
  * Validate every CURRENT cart line's live trade when the cart opens — one bounded query per line, so
@@ -11,16 +13,22 @@ import { resolveLineAvailability, type CartLineAvailability } from '~/lib/cart-a
  * immediately and a transient fetch error never marks a good line unavailable — the map only flips a
  * line to sold-out/unavailable once its trade has actually resolved as such.
  *
+ * The same read also moves each buyable line to its live price. A line kept the price it was added at
+ * otherwise, and MANA-priced items float with the MANA rate, so a cart left for a few weeks showed a price
+ * the item page no longer did.
+ *
  * @param enabled gate the network work to when the cart is actually visible (drawer/page open).
  * @returns a map of cart-line id → its resolved availability (defaulting to 'available').
  */
 export function useCartAvailability(items: CartItem[], enabled = true): Record<string, CartLineAvailability> {
+  const syncPrices = useCart(s => s.syncPrices)
+  const { data: rate } = useManaRate(enabled && items.length > 0)
   const results = useQueries({
     queries: items.map(item => ({
       // Key on the identity that determines the trade to resolve: a re-priced/re-signed line (new
       // tradeId) revalidates, while an unchanged line reuses its cached result across reopens.
       queryKey: ['cart-availability', item.id, item.tradeId ?? null, item.itemId ?? null, item.contractAddress],
-      queryFn: () => resolveLineAvailability(item),
+      queryFn: () => checkLine(item),
       enabled,
       staleTime: 30_000,
       gcTime: 60_000,
@@ -30,8 +38,19 @@ export function useCartAvailability(items: CartItem[], enabled = true): Record<s
   })
 
   const map: Record<string, CartLineAvailability> = {}
+  const moved: Record<string, number> = {}
   items.forEach((item, i) => {
-    map[item.id] = results[i]?.data ?? 'available'
+    const check = results[i]?.data
+    map[item.id] = check?.status ?? 'available'
+    const live = check?.quote ? liveLineCredits(check.quote, rate) : null
+    if (live !== null && live !== item.priceCredits) moved[item.id] = live
   })
+
+  // Serialized so the effect runs when a price actually moves, not on every render's fresh object.
+  const movedKey = enabled ? JSON.stringify(moved) : '{}'
+  useEffect(() => {
+    if (movedKey !== '{}') syncPrices(JSON.parse(movedKey) as Record<string, number>)
+  }, [movedKey, syncPrices])
+
   return map
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -17,7 +17,7 @@ const cart = {
       quantity: 1,
       contractAddress: '0xcontract',
       itemId: '1'
-    }
+    } as { addedPriceCredits?: number } & Record<string, unknown>
   ],
   open: true,
   justAddedCount: 1,
@@ -26,7 +26,10 @@ const cart = {
   increment: vi.fn(),
   decrement: vi.fn()
 }
-vi.mock('~/store/cart', () => ({ useCart: (sel: (s: typeof cart) => unknown) => sel(cart) }))
+vi.mock('~/store/cart', async importActual => {
+  const actual = await importActual<typeof import('~/store/cart')>()
+  return { priceMove: actual.priceMove, useCart: (sel: (s: typeof cart) => unknown) => sel(cart) }
+})
 
 import { CartPopover } from '~/components/CartPopover'
 
@@ -94,5 +97,87 @@ describe('the cart popover quantity stepper', () => {
     } finally {
       cart.items[0].quantity = 1
     }
+  })
+})
+
+describe('the cart popover lines', () => {
+  describe('when the buyer opens a line from its name', () => {
+    beforeEach(() => {
+      renderPopover()
+      fireEvent.click(screen.getByTestId('cart-drawer-name-link'))
+    })
+
+    it('should link to the item page', () => {
+      expect(screen.getByTestId('cart-drawer-name-link')).toHaveAttribute('href', '/item/0xcontract/1')
+    })
+
+    it('should close the drawer', () => {
+      expect(cart.setOpen).toHaveBeenCalledWith(false)
+    })
+  })
+
+  describe('when the buyer opens a line in a new tab', () => {
+    beforeEach(() => {
+      renderPopover()
+      fireEvent.click(screen.getByTestId('cart-drawer-name-link'), { metaKey: true })
+    })
+
+    it('should leave the drawer open', () => {
+      expect(cart.setOpen).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('when the buyer opens a line from its picture', () => {
+    beforeEach(() => {
+      renderPopover()
+    })
+
+    it('should link to the item page', () => {
+      expect(screen.getByTestId('cart-drawer-thumb-link')).toHaveAttribute('href', '/item/0xcontract/1')
+    })
+  })
+
+  describe('and the price dropped since the line was added', () => {
+    beforeEach(() => {
+      cart.items[0].addedPriceCredits = 66
+      renderPopover()
+    })
+
+    afterEach(() => {
+      delete cart.items[0].addedPriceCredits
+    })
+
+    it('should say the price dropped', () => {
+      expect(screen.getByTestId('cart-drawer-price-move')).toHaveAttribute('data-direction', 'down')
+    })
+
+    it('should strike through the price it was added at', () => {
+      expect(screen.getByTestId('cart-drawer-price-was')).toHaveTextContent('66')
+    })
+  })
+
+  describe('and the price went up since the line was added', () => {
+    beforeEach(() => {
+      cart.items[0].addedPriceCredits = 40
+      renderPopover()
+    })
+
+    afterEach(() => {
+      delete cart.items[0].addedPriceCredits
+    })
+
+    it('should say the price went up', () => {
+      expect(screen.getByTestId('cart-drawer-price-move')).toHaveAttribute('data-direction', 'up')
+    })
+  })
+
+  describe('and the price has not moved', () => {
+    beforeEach(() => {
+      renderPopover()
+    })
+
+    it('should show no price notice', () => {
+      expect(screen.queryByTestId('cart-drawer-price-move')).toBeNull()
+    })
   })
 })

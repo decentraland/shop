@@ -217,6 +217,10 @@
       "soldOut": "Out of stock",
       "unavailable": "No longer available"
     },
+    "priceMove": {
+      "down": "Price dropped",
+      "up": "Price went up"
+    },
     "youMightAlsoLike": "You might also like",
     "error": {
       "insufficient": "You don't have enough {currency} — get more first.",

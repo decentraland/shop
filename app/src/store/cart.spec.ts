@@ -7,7 +7,7 @@ vi.mock('~/lib/analytics', () => ({
   creditsToUsd: (credits: number) => Math.round(credits * 10) / 100
 }))
 
-import { useCart, type CartItem } from './cart'
+import { useCart, priceMove, type CartItem } from './cart'
 import { track } from '~/lib/analytics'
 
 const trackMock = vi.mocked(track)
@@ -580,5 +580,73 @@ describe('when the cart is emptied after an add', () => {
 
     expect(useCart.getState().items).toHaveLength(1)
     expect(useCart.getState().justAddedCount).toBe(0)
+  })
+})
+
+describe('when the cart syncs live prices', () => {
+  describe('and a line was added through the cart', () => {
+    beforeEach(() => {
+      useCart.getState().add(item({ priceCredits: 66 }))
+      useCart.getState().syncPrices({ t1: 39 })
+    })
+
+    it('should move the line to the live price and keep the price it was added at', () => {
+      expect(useCart.getState().items[0]).toMatchObject({ priceCredits: 39, addedPriceCredits: 66 })
+    })
+  })
+
+  describe('and the price moves twice', () => {
+    beforeEach(() => {
+      useCart.getState().add(item({ priceCredits: 66 }))
+      useCart.getState().syncPrices({ t1: 41 })
+      useCart.getState().syncPrices({ t1: 39 })
+    })
+
+    it('should still compare against the price it was added at', () => {
+      expect(useCart.getState().items[0]).toMatchObject({ priceCredits: 39, addedPriceCredits: 66 })
+    })
+  })
+
+  describe('and the line was saved before the cart remembered added prices', () => {
+    beforeEach(() => {
+      useCart.setState({ items: [item({ priceCredits: 8 })] })
+      useCart.getState().syncPrices({ t1: 5 })
+    })
+
+    it('should take its stored price as the added one', () => {
+      expect(useCart.getState().items[0]).toMatchObject({ priceCredits: 5, addedPriceCredits: 8 })
+    })
+  })
+
+  describe('and the update names a line that is not in the cart', () => {
+    let before: CartItem[]
+
+    beforeEach(() => {
+      useCart.getState().add(item())
+      before = useCart.getState().items
+      useCart.getState().syncPrices({ other: 10 })
+    })
+
+    it('should leave the cart untouched', () => {
+      expect(useCart.getState().items).toEqual(before)
+    })
+  })
+})
+
+describe('when reading which way a price moved', () => {
+  it('should say down for a line now cheaper than when it was added', () => {
+    expect(priceMove({ priceCredits: 39, addedPriceCredits: 66 })).toBe('down')
+  })
+
+  it('should say up for a line now dearer than when it was added', () => {
+    expect(priceMove({ priceCredits: 25, addedPriceCredits: 20 })).toBe('up')
+  })
+
+  it('should say nothing for a line back at its added price', () => {
+    expect(priceMove({ priceCredits: 20, addedPriceCredits: 20 })).toBeNull()
+  })
+
+  it('should say nothing for a line with no added price', () => {
+    expect(priceMove({ priceCredits: 20 })).toBeNull()
   })
 })

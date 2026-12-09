@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { CategoryFlap } from '~/components/CategoryFlap'
 import { Icon } from '~/components/Icon'
 import { CheckCircleIcon } from '~/components/Icons/CheckCircleIcon'
 import { EmptyState } from '~/components/EmptyState'
 import cartEmptyIllustration from '~/assets/empty/cart-empty.svg'
-import { useCart, type CartItem } from '~/store/cart'
+import { useCart, priceMove, type CartItem } from '~/store/cart'
 import { t } from '~/intl/i18n'
 import { formatCredits, formatCreditsFull } from '~/lib/currency'
 import { rarityTileStyle } from '~/lib/rarity'
+import { detailRouteFor } from '~/lib/routes'
 import { useCartAvailability } from '~/hooks/useCartAvailability'
 import { isLineBuyable, type CartLineAvailability } from '~/lib/cart-availability'
 import * as S from './CartPopover.styles'
@@ -22,13 +23,15 @@ function CartRow({
   status,
   onRemove,
   onIncrement,
-  onDecrement
+  onDecrement,
+  onOpenItem
 }: {
   item: CartItem
   status: CartLineAvailability
   onRemove: (id: string) => void
   onIncrement: (id: string) => void
   onDecrement: (id: string) => void
+  onOpenItem: () => void
 }) {
   const isPrimary = !item.tokenId
   const qty = item.quantity
@@ -36,16 +39,53 @@ function CartRow({
   const subtotal = item.priceCredits * qty
   const unavailable = !isLineBuyable(status)
   const unavailableLabel = status === 'sold-out' ? t('cart.availability.soldOut') : t('cart.availability.unavailable')
+  const detailPath = detailRouteFor(item)
+  const linkState = { item, tradeId: item.tradeId }
+  const move = unavailable ? null : priceMove(item)
+  // A modified or middle click opens the item in a new tab, so the drawer stays open in this one.
+  const closeUnlessNewTab = (e: MouseEvent) => {
+    if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onOpenItem()
+  }
   return (
     <S.Card data-unavailable={unavailable || undefined}>
       <S.Thumb data-thumb style={rarityTileStyle(item.rarity)}>
-        {item.thumbnail ? <img src={item.thumbnail} alt={item.name} /> : null}
         <CategoryFlap item={item} size="sm" testId="cart-flap" />
+        {detailPath ? (
+          <S.ThumbLink
+            to={detailPath}
+            state={linkState}
+            onClick={closeUnlessNewTab}
+            tabIndex={-1}
+            aria-hidden="true"
+            data-testid="cart-drawer-thumb-link"
+          >
+            {item.thumbnail ? <img src={item.thumbnail} alt={item.name} /> : null}
+          </S.ThumbLink>
+        ) : item.thumbnail ? (
+          <img src={item.thumbnail} alt={item.name} />
+        ) : null}
       </S.Thumb>
       <S.Info>
         <div data-desc>
-          <S.Name title={item.name}>{item.name}</S.Name>
+          {detailPath ? (
+            <S.NameLink
+              to={detailPath}
+              state={linkState}
+              onClick={closeUnlessNewTab}
+              title={item.name}
+              data-testid="cart-drawer-name-link"
+            >
+              {item.name}
+            </S.NameLink>
+          ) : (
+            <S.Name title={item.name}>{item.name}</S.Name>
+          )}
           {item.creator ? <S.By address={item.creator} hidePrefix /> : null}
+          {move ? (
+            <S.PriceMove data-direction={move} data-testid="cart-drawer-price-move">
+              {move === 'down' ? t('cart.priceMove.down') : t('cart.priceMove.up')}
+            </S.PriceMove>
+          ) : null}
         </div>
         <S.RowBottom>
           {unavailable ? (
@@ -78,6 +118,11 @@ function CartRow({
               <S.Price title={formatCreditsFull(subtotal)}>
                 <S.Diamond />
                 {formatCredits(subtotal)}
+                {move && item.addedPriceCredits !== undefined ? (
+                  <S.PriceWas data-testid="cart-drawer-price-was">
+                    {formatCredits(item.addedPriceCredits * qty)}
+                  </S.PriceWas>
+                ) : null}
               </S.Price>
             </>
           )}
@@ -179,6 +224,7 @@ export function CartPopover() {
                 onRemove={remove}
                 onIncrement={id => increment(id, 'popover')}
                 onDecrement={id => decrement(id, 'popover')}
+                onOpenItem={() => setOpen(false)}
               />
             ))}
           </S.List>

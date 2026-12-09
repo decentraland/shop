@@ -1,6 +1,16 @@
 import type { Trade } from '@dcl/schemas'
-import { resolveLiveTrade, fetchStoreMintState, usdWeiToCents, TradeNotFoundError, type CatalogItem } from '~/lib/api'
+import {
+  resolveLiveTrade,
+  fetchUnifiedListingForItem,
+  fetchStoreMintState,
+  usdWeiToCents,
+  TradeNotFoundError,
+  type CatalogItem
+} from '~/lib/api'
+import { centsToCredits, couponForTrade, saleUsdCents } from '~/lib/cart-checkout'
+import { manaWeiToUsdCents, type ManaRate } from '~/lib/mana-convert'
 import { getMarketplaceForTrade } from '~/lib/marketplace'
+import type { ListingCoupon } from '~/lib/trade-encoding'
 
 // A cart line's live sellability, checked when the cart opens.
 //   available   → the underlying listing still resolves and is buyable
@@ -58,30 +68,85 @@ export function classifyStoreMint(state: { priceWei: string; available: number }
   return 'available'
 }
 
-// Resolve a single cart line's current availability. Reuses resolveLiveTrade / fetchStoreMintState — the
-// exact resolvers checkout uses — so the cart's judgement matches the basket review. A definitively-missing
-// trade (a TradeNotFoundError with no item fallback, i.e. a sold/cancelled secondary token) classifies as
-// not-available rather than throwing; any OTHER failure (network, 5xx) propagates so the caller can
-// stay optimistic instead of caching a false "unavailable".
-export async function resolveLineAvailability(
-  item: Pick<CatalogItem, 'tradeId' | 'tokenId' | 'itemId' | 'contractAddress' | 'acquisition'>
-): Promise<CartLineAvailability> {
+/**
+ * What a line costs right now, as read during the availability check: the live mint price, or the live trade
+ * plus the discount it can still settle with. Kept raw (MANA wei, the trade itself) so the credit price is
+ * worked out with the CURRENT rate at render time rather than the rate at fetch time.
+ */
+export type LiveQuote = { kind: 'store'; priceWei: string } | { kind: 'trade'; trade: Trade; coupon?: ListingCoupon }
+
+/** A line's availability, plus its live quote when the line is buyable. */
+export type LineCheck = { status: CartLineAvailability; quote?: LiveQuote }
+
+type CheckableItem = Pick<CatalogItem, 'tradeId' | 'tokenId' | 'itemId' | 'contractAddress' | 'acquisition' | 'coupon'>
+
+/**
+ * The credit price a live quote works out to, priced exactly as checkout's `resolveLine` prices it, or null when
+ * it cannot be priced honestly (no rate yet for a MANA-priced line, or a zero/malformed amount).
+ */
+export function liveLineCredits(quote: LiveQuote, rate: ManaRate | undefined): number | null {
+  const usdCents =
+    quote.kind === 'store'
+      ? rate
+        ? manaWeiToUsdCents(quote.priceWei, rate)
+        : NaN
+      : saleUsdCents(quote.trade, rate, quote.coupon)
+  return Number.isFinite(usdCents) && usdCents > 0 ? centsToCredits(usdCents) : null
+}
+
+// Resolve a single cart line's current availability and live quote. Reuses resolveLiveTrade /
+// fetchStoreMintState — the exact resolvers checkout uses — so the cart's judgement matches the basket review.
+// A definitively-missing trade (a TradeNotFoundError with no item fallback, i.e. a sold/cancelled secondary
+// token) classifies as not-available rather than throwing; any OTHER failure (network, 5xx) propagates so the
+// caller can stay optimistic instead of caching a false "unavailable".
+export async function checkLine(item: CheckableItem): Promise<LineCheck> {
   // A CollectionStore mint has no trade to resolve, so asking resolveLiveTrade for one always fails —
   // which classified as sold-out and made EVERY store line permanently unbuyable in the cart, excluded
   // from the total and from checkout, even though the store purchase path itself works. Its availability
   // comes from live mint state instead.
   if (item.acquisition === 'store') {
-    if (!item.contractAddress || !item.itemId) return 'unavailable'
-    return classifyStoreMint(await fetchStoreMintState(item.contractAddress, item.itemId))
+    if (!item.contractAddress || !item.itemId) return { status: 'unavailable' }
+    return checkStoreMint(item.contractAddress, item.itemId)
   }
   try {
     const trade = await resolveLiveTrade(item)
     const status = classifyTrade(item, trade)
-    return status === 'sold-out' ? await mintFallback(item) : status
+    if (status === 'sold-out') return mintFallback(item)
+    if (status !== 'available' || !trade) return { status }
+    // Only a line that claims a discount pays for the lookup, as at checkout: a sale that started after the
+    // item was added is a missed discount there, so showing it here would quote a price checkout won't charge.
+    if (!item.coupon) return { status, quote: { kind: 'trade', trade } }
+    const live = await liveCoupon(item)
+    // A failed lookup can't tell an ended sale from a network blip, so the line keeps its price this round
+    // rather than showing a rise that isn't real.
+    if (live === 'failed') return { status }
+    return { status, quote: { kind: 'trade', trade, coupon: couponForTrade(live, trade) } }
   } catch (e) {
-    if (e instanceof TradeNotFoundError) return item.tokenId ? 'unavailable' : await mintFallback(item)
+    if (e instanceof TradeNotFoundError) return item.tokenId ? { status: 'unavailable' } : mintFallback(item)
     throw e
   }
+}
+
+/** A line's availability alone. */
+export async function resolveLineAvailability(item: CheckableItem): Promise<CartLineAvailability> {
+  return (await checkLine(item)).status
+}
+
+async function liveCoupon(
+  item: Pick<CatalogItem, 'contractAddress' | 'itemId'>
+): Promise<ListingCoupon | undefined | 'failed'> {
+  if (!item.itemId) return undefined
+  try {
+    return (await fetchUnifiedListingForItem(item.contractAddress, item.itemId))?.coupon
+  } catch {
+    return 'failed'
+  }
+}
+
+async function checkStoreMint(contractAddress: string, itemId: string): Promise<LineCheck> {
+  const state = await fetchStoreMintState(contractAddress, itemId)
+  const status = classifyStoreMint(state)
+  return status === 'available' && state ? { status, quote: { kind: 'store', priceWei: state.priceWei } } : { status }
 }
 
 /**
@@ -98,7 +163,8 @@ export async function resolveLineAvailability(
  * caller may not carry, so every surface reaches the same verdict. Only runs where the answer would have
  * been 'sold-out' anyway, so a genuinely sold-out mint still reports one — it just costs one more read.
  */
-async function mintFallback(item: Pick<CatalogItem, 'contractAddress' | 'itemId'>): Promise<CartLineAvailability> {
-  if (!item.contractAddress || !item.itemId) return 'sold-out'
-  return classifyStoreMint(await fetchStoreMintState(item.contractAddress, item.itemId))
+async function mintFallback(item: Pick<CatalogItem, 'contractAddress' | 'itemId'>): Promise<LineCheck> {
+  if (!item.contractAddress || !item.itemId) return { status: 'sold-out' }
+  // No quote: checkout prices a trade line from its trade only, so a mint price here would be one it never charges.
+  return { status: classifyStoreMint(await fetchStoreMintState(item.contractAddress, item.itemId)) }
 }

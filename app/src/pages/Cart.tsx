@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCart } from '~/store/cart'
+import { useCart, priceMove } from '~/store/cart'
 import { useFavorites, favoriteKey } from '~/store/favorites'
 import { useWallet } from '~/store/wallet'
 import { stashResumeIntent, takeResumeIntent } from '~/lib/auth-return'
@@ -1386,7 +1386,15 @@ export function Cart() {
                 {items.map(item => {
                   const line = lineById.get(item.id)
                   const livePrice = line ? line.priceCredits : item.priceCredits
-                  const changed = !!line && line.priceCredits !== item.priceCredits
+                  // Struck-through beside the live price: what the buyer last saw (a pending review moved
+                  // it), else the price the line was added at.
+                  const wasPrice =
+                    line && line.priceCredits !== item.priceCredits
+                      ? item.priceCredits
+                      : priceMove(item)
+                        ? item.addedPriceCredits
+                        : undefined
+                  const move = wasPrice === undefined ? null : livePrice > wasPrice ? 'up' : 'down'
                   // Quantity is only a primary (mint) concept; a secondary token is a single unique unit.
                   const isPrimary = !item.tokenId
                   const qty = item.quantity
@@ -1425,6 +1433,11 @@ export function Cart() {
                             <S.Name title={item.name}>{item.name}</S.Name>
                           )}
                           {item.creator ? <S.Creator address={item.creator} linkToProfile hidePrefix /> : null}
+                          {move && !unavailable ? (
+                            <S.PriceMove data-direction={move} data-testid="cart-line-price-move">
+                              {move === 'down' ? t('cart.priceMove.down') : t('cart.priceMove.up')}
+                            </S.PriceMove>
+                          ) : null}
                           {/* A line with no tokenId is a fresh mint, i.e. bought straight from the creator
                               (Figma 1553-317153 "Tag-Creator") — the same rule the stepper uses to decide a
                               line supports quantity. Resales carry a tokenId and get no chip.
@@ -1486,9 +1499,9 @@ export function Cart() {
                               ) : null}
                               <S.Price>
                                 <S.PriceIco /> <Price credits={lineSubtotal} />
-                                {changed ? (
-                                  <S.PriceWas>
-                                    <Price credits={item.priceCredits * qty} />
+                                {wasPrice !== undefined ? (
+                                  <S.PriceWas data-testid="cart-line-price-was">
+                                    <Price credits={wasPrice * qty} />
                                   </S.PriceWas>
                                 ) : null}
                               </S.Price>
