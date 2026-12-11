@@ -11,6 +11,7 @@ import { Chip } from '~/styles/chip.styles'
 import { CreatorBadge } from '~/components/CreatorBadge'
 import { CollectionBadge } from '~/components/CollectionBadge'
 import { SaleCountdown } from '~/components/SaleCountdown'
+import { ItemOwners } from '~/components/ItemOwners'
 
 const { colors, radius, media, font } = theme
 
@@ -1503,4 +1504,8 @@ export const SkName = styled.span`
   width: 96px;
   height: 16px;
   border-radius: 6px;
+`
+
+export const Owners = styled(ItemOwners)`
+  margin-top: 40px;
 `

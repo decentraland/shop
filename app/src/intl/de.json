@@ -77,7 +77,9 @@
     "sortColumn": "Nach {column} sortieren",
     "sortedAsc": "{column}, aufsteigend sortiert. Klicke, um absteigend zu sortieren",
     "sortedDesc": "{column}, absteigend sortiert. Klicke, um aufsteigend zu sortieren",
-    "noMatches": "Keine Treffer"
+    "noMatches": "Keine Treffer",
+    "prev": "Zurück",
+    "next": "Weiter"
   },
   "collection": {
     "breadcrumb": "Sammlerstücke",
@@ -708,8 +710,6 @@
     "noCollections": "Du hast noch keine Kollektion veröffentlicht.",
     "newDiscount": "Rabatt erstellen",
     "noSales": "Noch keine Verkäufe in diesem Zeitraum.",
-    "prev": "Zurück",
-    "next": "Weiter",
     "pagination": "Verkaufsseiten",
     "unknownItem": "Artikel",
     "error": "Dein Store konnte gerade nicht geladen werden. Bitte versuch es noch mal.",
@@ -1765,5 +1765,17 @@
     "holidaysTab": "JollyDays",
     "holidaysHeadline": "JollyDays: mach deinen Rucksack bereit",
     "holidaysCta": "Kollektion entdecken"
+  },
+  "itemOwners": {
+    "title": "Besitzer",
+    "count": "{count, plural, one {# Exemplar} other {# Exemplare}}",
+    "pages": "Besitzerseiten",
+    "colOwner": "Besitzer",
+    "colNumber": "Artikelnummer",
+    "viewCopy": "Artikel #{number} ansehen",
+    "empty": "Diesen Artikel besitzt noch niemand.",
+    "error": "Wir konnten nicht laden, wer diesen Artikel besitzt.",
+    "retry": "Nochmal versuchen",
+    "loading": "Besitzer werden geladen"
   }
 }

@@ -40,10 +40,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IssueModal } from '~/components/IssueModal'
 import { CreatorSales } from '~/components/CreatorSales'
 import { SortHeader } from '~/components/SortHeader'
+import { Pager as TablePager } from '~/components/Pager'
 import { RewardOwnersModal } from '~/components/RewardOwnersModal'
 import { RangePicker, type RangePickerHandle } from '~/components/RangePicker'
 import { nextSort, sortRows, type ColumnSort, type SortDir } from '~/lib/tableSort'
-import { pageWindow } from '~/lib/pageWindow'
 import { fetchTopOwners, TopOwnersReadError, TopOwnersUnavailableError, type TopOwnersSort } from '~/lib/owners'
 import { captureError } from '~/lib/monitoring'
 import {
@@ -58,13 +58,13 @@ import {
   type StoreCurrency
 } from '~/lib/manaUsd'
 import { rarityColor, rarityDescription, rarityLabel, rarityMedia } from '~/lib/rarity'
-import { fetchProfiles, type ProfileAvatar } from '~/lib/profile'
+import { faceStyle, fetchProfiles } from '~/lib/profile'
 import { useProfile } from '~/hooks/useProfile'
 import { fetchRoyalties, fetchSalesPage, weiOf } from '~/lib/sales'
 import { bestSellers, deltaOf } from '~/lib/storeMetrics'
 import type { Delta } from '~/lib/storeMetrics'
 import { config } from '~/config'
-import { shortAddress } from '~/lib/address'
+import { accountHref, personName } from '~/lib/address'
 import { capitalizeFirst } from '~/lib/text'
 import {
   mockBuyers,
@@ -232,61 +232,9 @@ const LINK_ICON: Record<LinkType, IconName> = {
  */
 const SALES_PER_PAGE = 5
 
-/**
- * One pager, used by every table on the page.
- *
- * Arrows rather than the words, which is both what the design draws and what keeps the control the same
- * width in any language; the label they lose is carried on `aria-label` instead.
- */
-function Pager({
-  page,
-  pages,
-  onChange,
-  name
-}: {
-  page: number
-  pages: number
-  onChange: (next: number) => void
-  name: string
-}) {
-  if (pages <= 1) return null
-  return (
-    <S.Pager aria-label={t('myStore.pagination')}>
-      <S.PageBtn
-        type="button"
-        onClick={() => onChange(Math.max(0, page - 1))}
-        disabled={page === 0}
-        aria-label={t('myStore.prev')}
-        data-testid={`store-${name}-prev`}
-      >
-        <Icon name="chevron-down" size={16} aria-hidden style={{ transform: 'rotate(90deg)' }} />
-      </S.PageBtn>
-      {pageWindow(page, pages).map((n, i) =>
-        n === 'gap' ? (
-          <S.PageGap key={`gap-${i}`}>…</S.PageGap>
-        ) : (
-          <S.PageNum
-            key={n}
-            type="button"
-            aria-current={n === page ? 'page' : undefined}
-            onClick={() => onChange(n)}
-            data-testid={`store-${name}-page-${n + 1}`}
-          >
-            {(n + 1).toLocaleString()}
-          </S.PageNum>
-        )
-      )}
-      <S.PageBtn
-        type="button"
-        onClick={() => onChange(Math.min(pages - 1, page + 1))}
-        disabled={page >= pages - 1}
-        aria-label={t('myStore.next')}
-        data-testid={`store-${name}-next`}
-      >
-        <Icon name="chevron-down" size={16} aria-hidden style={{ transform: 'rotate(-90deg)' }} />
-      </S.PageBtn>
-    </S.Pager>
-  )
+/** The shared pager, under this page's label and test hooks. */
+function Pager({ name, ...rest }: { page: number; pages: number; onChange: (next: number) => void; name: string }) {
+  return <TablePager {...rest} label={t('myStore.pagination')} testId={`store-${name}`} />
 }
 
 /** One page of the seller's sales, and how many there are. */
@@ -312,19 +260,6 @@ function useBuyerNames(addresses: string[]) {
     staleTime: 5 * 60_000,
     queryFn: () => fetchProfiles(addresses)
   })
-}
-
-/**
- * Where a buyer or owner opens: the classic Marketplace account, which lists what the account holds. The
- * profile page shows only what is equipped, and what a customer collects is what a creator is looking for.
- */
-function accountHref(address: string): string {
-  return `${config.marketplaceUrl}/accounts/${address.toLowerCase()}`
-}
-
-function buyerName(address: string, profiles?: Map<string, ProfileAvatar>): string {
-  const name = profiles?.get(address.toLowerCase())?.name
-  return name ? capitalizeFirst(name) : shortAddress(address)
 }
 
 /**
@@ -1424,11 +1359,7 @@ export function MyStore() {
 
             <S.Masthead>
               <S.Identity>
-                <S.Avatar
-                  style={face ? { backgroundImage: `url(${face})` } : undefined}
-                  data-testid="store-avatar"
-                  aria-hidden
-                />
+                <S.Avatar style={faceStyle(face)} data-testid="store-avatar" aria-hidden />
                 <S.IdentityText>
                   {creatorName ? <S.Eyebrow>{creatorName}</S.Eyebrow> : null}
                   <S.TitleBlock>
@@ -1986,11 +1917,8 @@ export function MyStore() {
                                               }
                                               data-testid="store-sale-buyer"
                                             >
-                                              <S.Face
-                                                style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                                aria-hidden
-                                              />
-                                              {buyerName(row.buyer, buyers)}
+                                              <S.Face style={faceStyle(face)} aria-hidden />
+                                              {personName(row.buyer, buyers)}
                                             </S.Buyer>
                                           )}
                                         </td>
@@ -2411,11 +2339,8 @@ export function MyStore() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                           >
-                                            <S.Face
-                                              style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                              aria-hidden
-                                            />
-                                            {buyerName(row.buyer, royaltyProfiles)}
+                                            <S.Face style={faceStyle(face)} aria-hidden />
+                                            {personName(row.buyer, royaltyProfiles)}
                                           </S.Buyer>
                                         </td>
                                         <td data-money data-dim>
@@ -2528,11 +2453,8 @@ export function MyStore() {
                                           }
                                           data-testid="store-buyer-name"
                                         >
-                                          <S.Face
-                                            style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                            aria-hidden
-                                          />
-                                          {buyerName(buyer.address, audience)}
+                                          <S.Face style={faceStyle(face)} aria-hidden />
+                                          {personName(buyer.address, audience)}
                                         </S.Buyer>
                                       </td>
                                       {/* Distinct items and collections, not sales: nine copies of one item and
@@ -2648,11 +2570,8 @@ export function MyStore() {
                                             }
                                             data-testid="store-owner-name"
                                           >
-                                            <S.Face
-                                              style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                              aria-hidden
-                                            />
-                                            {buyerName(owner.address, ownerProfiles)}
+                                            <S.Face style={faceStyle(face)} aria-hidden />
+                                            {personName(owner.address, ownerProfiles)}
                                           </S.Buyer>
                                         </td>
                                         <td data-testid="store-owner-nfts">{owner.nfts.toLocaleString()}</td>

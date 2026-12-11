@@ -1045,6 +1045,7 @@ function route(req: HTTPRequest, F: Fixtures, errors: ErrorMap = {}, appBase: st
       return json(req, { data: rows })
     }
     if (path === '/v1/orders') return json(req, { data: [], total: 0 })
+    if (path === '/v1/owners') return json(req, { data: [], total: 0 })
     // Save counts, read in bulk for everything on screen. They move with the run's accumulator, so
     // hearting an item raises its number.
     if (path === '/v1/picks/stats') {

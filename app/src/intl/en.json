@@ -77,7 +77,9 @@
     "sortColumn": "Sort by {column}",
     "sortedAsc": "{column}, sorted ascending. Click to sort descending",
     "sortedDesc": "{column}, sorted descending. Click to sort ascending",
-    "noMatches": "No matches"
+    "noMatches": "No matches",
+    "prev": "Previous",
+    "next": "Next"
   },
   "collection": {
     "breadcrumb": "Collectibles",
@@ -708,8 +710,6 @@
     "noCollections": "You haven't published a collection yet.",
     "newDiscount": "Create a discount",
     "noSales": "No sales in this period yet.",
-    "prev": "Previous",
-    "next": "Next",
     "pagination": "Sales pages",
     "unknownItem": "Item",
     "error": "Couldn't load your store right now. Please try again.",
@@ -1765,5 +1765,17 @@
     "holidaysTab": "JollyDays",
     "holidaysHeadline": "JollyDays: get your backpack ready",
     "holidaysCta": "Explore collection"
+  },
+  "itemOwners": {
+    "title": "Owners",
+    "count": "{count, plural, one {# copy} other {# copies}}",
+    "pages": "Owner pages",
+    "colOwner": "Owner",
+    "colNumber": "Item number",
+    "viewCopy": "View item #{number}",
+    "empty": "Nobody owns this item yet.",
+    "error": "We couldn't load who owns this item.",
+    "retry": "Try again",
+    "loading": "Loading owners"
   }
 }

@@ -77,7 +77,9 @@
     "sortColumn": "Ordenar por {column}",
     "sortedAsc": "{column}, em ordem crescente. Clique para ordenar em ordem decrescente",
     "sortedDesc": "{column}, em ordem decrescente. Clique para ordenar em ordem crescente",
-    "noMatches": "Nenhum resultado"
+    "noMatches": "Nenhum resultado",
+    "prev": "Anterior",
+    "next": "Próxima"
   },
   "collection": {
     "breadcrumb": "Colecionáveis",
@@ -708,8 +710,6 @@
     "noCollections": "Você ainda não publicou nenhuma coleção.",
     "newDiscount": "Criar um desconto",
     "noSales": "Ainda não há vendas neste período.",
-    "prev": "Anterior",
-    "next": "Próxima",
     "pagination": "Páginas de vendas",
     "unknownItem": "Item",
     "error": "Não conseguimos carregar sua loja agora. Tente de novo.",
@@ -1765,5 +1765,17 @@
     "holidaysTab": "JollyDays",
     "holidaysHeadline": "JollyDays: prepare sua mochila!",
     "holidaysCta": "Explore a coleção"
+  },
+  "itemOwners": {
+    "title": "Donos",
+    "count": "{count, plural, one {# cópia} other {# cópias}}",
+    "pages": "Páginas de donos",
+    "colOwner": "Dono",
+    "colNumber": "Número do item",
+    "viewCopy": "Ver o item #{number}",
+    "empty": "Ninguém tem este item ainda.",
+    "error": "Não conseguimos carregar quem tem este item.",
+    "retry": "Tentar de novo",
+    "loading": "Carregando donos"
   }
 }

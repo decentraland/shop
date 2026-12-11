@@ -1939,6 +1939,12 @@ export function ItemDetail() {
         </S.Info>
       </S.Main>
 
+      {/* The token route is one copy already, so the list of every copy belongs to the item route. Keyed so
+          moving to another item starts from its first page instead of the last item's page and order. */}
+      {current.name && !isTokenRoute && contractAddress && pageItemId ? (
+        <S.Owners key={`${contractAddress}-${pageItemId}`} contractAddress={contractAddress} itemId={pageItemId} />
+      ) : null}
+
       {/* Two rails, never both: the personal one answers "what should YOU buy", the cascade below answers
           "what else is like THIS". Showing both stacks two carousels of largely the same items. */}
       <SuggestedForYouRow

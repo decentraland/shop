@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { config } from '~/config'
 
 export type ProfileAvatar = {
@@ -91,4 +92,17 @@ export async function fetchProfiles(addresses: string[]): Promise<Map<string, Pr
     if (avatar?.ethAddress) byAddress.set(avatar.ethAddress.toLowerCase(), avatar)
   }
   return byAddress
+}
+
+/** A profile face as a CSS background, or nothing for a value that is not an https URL. */
+export function faceStyle(url?: string): CSSProperties | undefined {
+  if (!url) return undefined
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return undefined
+  }
+  // `href` percent-encodes quotes and spaces, so the quoted url() cannot be closed early by the value.
+  return parsed.protocol === 'https:' ? { backgroundImage: `url("${parsed.href}")` } : undefined
 }
