@@ -53,7 +53,8 @@ export async function fetchItemOwners(
   { orderDirection, first, skip }: { orderDirection: 'asc' | 'desc'; first: number; skip: number }
 ): Promise<{ data: ItemOwner[]; total: number }> {
   const qs = new URLSearchParams({
-    contractAddress,
+    // The server compares the address as stored, which is lowercase, and a route may carry it checksummed.
+    contractAddress: contractAddress.toLowerCase(),
     itemId,
     sortBy: 'issuedId',
     orderDirection,
@@ -65,9 +66,12 @@ export async function fetchItemOwners(
     await res.body?.cancel()
     throw new ItemOwnersReadError(res.status)
   }
-  const json = (await res.json()) as { data?: ItemOwner[]; total?: number }
-  // A string either way, so a copy number the server sends as a number renders and compares the same.
-  const data = (json.data ?? []).map(owner => ({ ...owner, issuedId: String(owner.issuedId) }))
+  const json = (await res.json()) as { data?: Partial<ItemOwner>[]; total?: number }
+  // A copy whose holder the server could not resolve has no row to draw. The number is a string either way,
+  // so one the server sends as a number renders and compares the same.
+  const data = (json.data ?? [])
+    .filter((owner): owner is ItemOwner => typeof owner.ownerId === 'string' && owner.tokenId != null)
+    .map(owner => ({ ...owner, issuedId: String(owner.issuedId) }))
   return { data, total: json.total ?? 0 }
 }
 

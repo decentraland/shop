@@ -31,11 +31,12 @@ export const Count = styled.span`
   font-variant-numeric: tabular-nums;
 `
 
-// Two columns fit any width, so unlike the five-column feeds this one never needs to scroll sideways.
+// Two columns fit any width, so the table never needs to scroll sideways.
 export const OwnersFeed = styled(Feed)`
   min-width: 0;
 
-  thead th {
+  thead th:nth-of-type(1),
+  thead th:nth-of-type(2) {
     width: 50%;
   }
   thead th:last-of-type,

@@ -1,8 +1,6 @@
 import styled from '@emotion/styled'
 import { theme } from '~/styles/theme'
 
-// The table My Store draws its feeds with, shared so every list of people and sales on the Shop reads alike.
-
 export const FeedWrap = styled.div`
   overflow-x: auto;
 `
@@ -36,9 +34,8 @@ export const Feed = styled.table`
   font-size: 13px;
   min-width: 520px;
 
-  /* The same band and the same separated rows the collections table wears, so the three tables on this
-     page read as siblings rather than as one design and two others. The 2px gap is a transparent border
-     over a clipped background, which is how a table draws the design's gaps without losing its columns. */
+  /* The 2px gap between rows is a transparent border over a clipped background, which is how a table draws
+     the design's gaps without losing its columns. */
   border-collapse: separate;
   border-spacing: 0;
 
@@ -102,7 +99,7 @@ export const Person = styled.a`
   }
 `
 
-/** Holds the buyer line's place while the profile resolves, so the name is written once. */
+/** Holds a person's place while their profile resolves, so the name is written once. */
 export const FaceSkeleton = styled.span`
   display: inline-flex;
   align-items: center;

@@ -5,21 +5,15 @@ import { Pager } from '~/components/Pager'
 import { SortHeader } from '~/components/SortHeader'
 import { ErrorNotice } from '~/components/ErrorNotice'
 import { t } from '~/intl/i18n'
-import { accountHref, shortAddress } from '~/lib/address'
+import { accountHref, personName } from '~/lib/address'
 import { captureError } from '~/lib/monitoring'
 import { fetchItemOwners } from '~/lib/owners'
-import { fetchProfiles, type ProfileAvatar } from '~/lib/profile'
+import { faceStyle, fetchProfiles } from '~/lib/profile'
 import type { SortDir } from '~/lib/tableSort'
-import { capitalizeFirst } from '~/lib/text'
 import { Face, FaceSkeleton, FeedWrap, Person } from '~/styles/feed.styles'
 import * as S from './ItemOwners.styles'
 
 export const OWNERS_PER_PAGE = 5
-
-function ownerName(address: string, profiles?: Map<string, ProfileAvatar>): string {
-  const name = profiles?.get(address.toLowerCase())?.name
-  return name ? capitalizeFirst(name) : shortAddress(address)
-}
 
 /** Who holds each copy of an item, one row per copy, ordered by copy number and paged. */
 export function ItemOwners({
@@ -55,14 +49,26 @@ export function ItemOwners({
   const total = owners.data?.total ?? 0
   const pages = Math.ceil(total / OWNERS_PER_PAGE)
 
-  const addresses = useMemo(() => [...new Set(rows.map(row => row.ownerId.toLowerCase()))], [rows])
-  // One batched profile read for the rows on screen, not one per row.
+  // Sorted, so flipping the order of the same page reuses its profiles instead of reading them again.
+  const addresses = useMemo(() => [...new Set(rows.map(row => row.ownerId.toLowerCase()))].sort(), [rows])
+  // One batched profile read for the rows on screen, not one per row. The previous page's profiles stay
+  // while the next ones load, so the owners already known keep their names.
   const profiles = useQuery({
     queryKey: ['item-owner-profiles', addresses],
     enabled: addresses.length > 0,
+    placeholderData: previous => previous,
     staleTime: 5 * 60_000,
     queryFn: () => fetchProfiles(addresses)
   })
+
+  useEffect(() => {
+    if (profiles.error) captureError(profiles.error, { flow: 'item_owners_profiles', contractAddress, itemId })
+  }, [profiles.error, contractAddress, itemId])
+
+  // A short address is the answer for an owner with no profile name, not a loading state, so an owner the
+  // read has not answered for yet holds their place instead. Once the read fails, the address is all there is.
+  const nameLoading = (address: string) =>
+    profiles.isFetching && !profiles.isError && !profiles.data?.has(address.toLowerCase())
 
   function sortByNumber() {
     setDir(current => (current === 'asc' ? 'desc' : 'asc'))
@@ -81,7 +87,7 @@ export function ItemOwners({
     )
   } else if (owners.isPending) {
     body = (
-      <S.Loading aria-busy="true" aria-label={t('itemOwners.loading')} data-testid="item-owners-loading">
+      <S.Loading role="status" aria-busy="true" aria-label={t('itemOwners.loading')} data-testid="item-owners-loading">
         {Array.from({ length: OWNERS_PER_PAGE }, (_, i) => (
           <S.LoadingRow key={i}>
             <FaceSkeleton aria-hidden>
@@ -107,6 +113,7 @@ export function ItemOwners({
                     label={t('itemOwners.colNumber')}
                     dir={dir}
                     onSort={sortByNumber}
+                    align="right"
                     testId="item-owners-sort"
                   />
                 </th>
@@ -118,9 +125,7 @@ export function ItemOwners({
                 return (
                   <tr key={row.tokenId} data-testid="item-owner">
                     <td>
-                      {/* A shortened address is the answer for an owner with no profile name, not a loading
-                          state, so the cell holds its place until the lookup answers. */}
-                      {profiles.isLoading ? (
+                      {nameLoading(row.ownerId) ? (
                         <FaceSkeleton aria-hidden>
                           <i />
                           <b />
@@ -132,8 +137,8 @@ export function ItemOwners({
                           rel="noopener noreferrer"
                           data-testid="item-owner-name"
                         >
-                          <Face style={face ? { backgroundImage: `url(${face})` } : undefined} aria-hidden />
-                          {ownerName(row.ownerId, profiles.data)}
+                          <Face style={faceStyle(face)} aria-hidden />
+                          {personName(row.ownerId, profiles.data)}
                         </Person>
                       )}
                     </td>

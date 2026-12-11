@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('~/config', () => ({ config: { peerUrl: 'http://peer.test' } }))
 
-import { fetchProfile, fetchProfiles } from '~/lib/profile'
+import { faceStyle, fetchProfile, fetchProfiles } from '~/lib/profile'
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -98,5 +98,39 @@ describe('when fetching profiles in a batch', () => {
     mockFetch(500, {})
 
     await expect(fetchProfiles(['0xabc'])).rejects.toThrow('fetchProfiles 500')
+  })
+})
+
+describe('when turning a profile face into a background', () => {
+  describe('and there is no face', () => {
+    it('should return no style', () => {
+      expect(faceStyle(undefined)).toBeUndefined()
+    })
+  })
+
+  describe('and the face is an https URL', () => {
+    it('should return it as a quoted CSS url', () => {
+      expect(faceStyle('https://cdn.test/face.png')).toEqual({ backgroundImage: 'url("https://cdn.test/face.png")' })
+    })
+  })
+
+  describe('and the face URL holds a quote and a space', () => {
+    it('should encode them so the url() cannot be closed early', () => {
+      expect(faceStyle('https://cdn.test/a b").png')).toEqual({
+        backgroundImage: 'url("https://cdn.test/a%20b%22).png")'
+      })
+    })
+  })
+
+  describe('and the face is not an https URL', () => {
+    it('should return no style', () => {
+      expect(faceStyle('http://cdn.test/face.png')).toBeUndefined()
+    })
+  })
+
+  describe('and the face is not a URL at all', () => {
+    it('should return no style', () => {
+      expect(faceStyle('not a url')).toBeUndefined()
+    })
   })
 })

@@ -9,7 +9,10 @@ import type { ProfileAvatar } from '~/lib/profile'
 vi.mock('~/config', () => ({ config: { marketplaceUrl: 'https://market.test' } }))
 vi.mock('~/lib/monitoring', () => ({ captureError: vi.fn() }))
 vi.mock('~/lib/owners', () => ({ fetchItemOwners: vi.fn() }))
-vi.mock('~/lib/profile', () => ({ fetchProfiles: vi.fn() }))
+vi.mock('~/lib/profile', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/lib/profile')>()),
+  fetchProfiles: vi.fn()
+}))
 
 import { ItemOwners } from '~/components/ItemOwners'
 import { fetchItemOwners } from '~/lib/owners'
@@ -84,6 +87,20 @@ describe('when showing who owns an item', () => {
       await screen.findAllByTestId('item-owner')
 
       expect(screen.queryByTestId('item-owners-next')).toBeNull()
+    })
+  })
+
+  describe('and the owners have no profile that can be read', () => {
+    beforeEach(() => {
+      fetchOwnersMock.mockResolvedValue({ data: [owner(1)], total: 1 })
+      fetchProfilesMock.mockRejectedValue(new Error('peer down'))
+      renderOwners()
+    })
+
+    it('should name them by short address instead of holding a placeholder', async () => {
+      await waitFor(() => expect(screen.getByTestId('item-owner-name').textContent).toBe('0xaaaa…aaa1'), {
+        timeout: 5000
+      })
     })
   })
 
@@ -172,6 +189,10 @@ describe('when showing who owns an item', () => {
 
     it('should hold the table place with a loading state', () => {
       expect(screen.getByTestId('item-owners-loading').getAttribute('aria-busy')).toBe('true')
+    })
+
+    it('should announce the loading to assistive tech', () => {
+      expect(screen.getByRole('status', { name: 'Loading owners' })).toBeTruthy()
     })
   })
 })

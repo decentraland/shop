@@ -49,6 +49,45 @@ describe('when fetching the owners of an item', () => {
     })
   })
 
+  describe('and the contract address arrives checksummed', () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: [], total: 0 }), { status: 200 }))
+    })
+
+    it('should ask for it in lowercase, as the server stores it', async () => {
+      await fetchItemOwners('0xAbCdEf0000000000000000000000000000000001', '4', {
+        orderDirection: 'asc',
+        first: 5,
+        skip: 0
+      })
+
+      expect(fetchMock.mock.calls[0][0]).toContain('contractAddress=0xabcdef0000000000000000000000000000000001&')
+    })
+  })
+
+  describe('and a copy comes back without its holder', () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [
+              { issuedId: '1', ownerId: null, tokenId: '10' },
+              { issuedId: '2', ownerId: '0xb', tokenId: '20' }
+            ],
+            total: 2
+          }),
+          { status: 200 }
+        )
+      )
+    })
+
+    it('should leave that copy out', async () => {
+      const result = await fetchItemOwners(CONTRACT, '4', { orderDirection: 'asc', first: 5, skip: 0 })
+
+      expect(result.data).toEqual([{ issuedId: '2', ownerId: '0xb', tokenId: '20' }])
+    })
+  })
+
   describe('and the server answers without a list', () => {
     beforeEach(() => {
       fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))

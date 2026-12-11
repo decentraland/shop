@@ -58,13 +58,13 @@ import {
   type StoreCurrency
 } from '~/lib/manaUsd'
 import { rarityColor, rarityDescription, rarityLabel, rarityMedia } from '~/lib/rarity'
-import { fetchProfiles, type ProfileAvatar } from '~/lib/profile'
+import { faceStyle, fetchProfiles } from '~/lib/profile'
 import { useProfile } from '~/hooks/useProfile'
 import { fetchRoyalties, fetchSalesPage, weiOf } from '~/lib/sales'
 import { bestSellers, deltaOf } from '~/lib/storeMetrics'
 import type { Delta } from '~/lib/storeMetrics'
 import { config } from '~/config'
-import { accountHref, shortAddress } from '~/lib/address'
+import { accountHref, personName } from '~/lib/address'
 import { capitalizeFirst } from '~/lib/text'
 import {
   mockBuyers,
@@ -260,11 +260,6 @@ function useBuyerNames(addresses: string[]) {
     staleTime: 5 * 60_000,
     queryFn: () => fetchProfiles(addresses)
   })
-}
-
-function buyerName(address: string, profiles?: Map<string, ProfileAvatar>): string {
-  const name = profiles?.get(address.toLowerCase())?.name
-  return name ? capitalizeFirst(name) : shortAddress(address)
 }
 
 /**
@@ -1364,11 +1359,7 @@ export function MyStore() {
 
             <S.Masthead>
               <S.Identity>
-                <S.Avatar
-                  style={face ? { backgroundImage: `url(${face})` } : undefined}
-                  data-testid="store-avatar"
-                  aria-hidden
-                />
+                <S.Avatar style={faceStyle(face)} data-testid="store-avatar" aria-hidden />
                 <S.IdentityText>
                   {creatorName ? <S.Eyebrow>{creatorName}</S.Eyebrow> : null}
                   <S.TitleBlock>
@@ -1926,11 +1917,8 @@ export function MyStore() {
                                               }
                                               data-testid="store-sale-buyer"
                                             >
-                                              <S.Face
-                                                style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                                aria-hidden
-                                              />
-                                              {buyerName(row.buyer, buyers)}
+                                              <S.Face style={faceStyle(face)} aria-hidden />
+                                              {personName(row.buyer, buyers)}
                                             </S.Buyer>
                                           )}
                                         </td>
@@ -2351,11 +2339,8 @@ export function MyStore() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                           >
-                                            <S.Face
-                                              style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                              aria-hidden
-                                            />
-                                            {buyerName(row.buyer, royaltyProfiles)}
+                                            <S.Face style={faceStyle(face)} aria-hidden />
+                                            {personName(row.buyer, royaltyProfiles)}
                                           </S.Buyer>
                                         </td>
                                         <td data-money data-dim>
@@ -2468,11 +2453,8 @@ export function MyStore() {
                                           }
                                           data-testid="store-buyer-name"
                                         >
-                                          <S.Face
-                                            style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                            aria-hidden
-                                          />
-                                          {buyerName(buyer.address, audience)}
+                                          <S.Face style={faceStyle(face)} aria-hidden />
+                                          {personName(buyer.address, audience)}
                                         </S.Buyer>
                                       </td>
                                       {/* Distinct items and collections, not sales: nine copies of one item and
@@ -2588,11 +2570,8 @@ export function MyStore() {
                                             }
                                             data-testid="store-owner-name"
                                           >
-                                            <S.Face
-                                              style={face ? { backgroundImage: `url(${face})` } : undefined}
-                                              aria-hidden
-                                            />
-                                            {buyerName(owner.address, ownerProfiles)}
+                                            <S.Face style={faceStyle(face)} aria-hidden />
+                                            {personName(owner.address, ownerProfiles)}
                                           </S.Buyer>
                                         </td>
                                         <td data-testid="store-owner-nfts">{owner.nfts.toLocaleString()}</td>

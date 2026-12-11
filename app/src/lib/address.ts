@@ -1,4 +1,6 @@
 import { config } from '~/config'
+import type { ProfileAvatar } from '~/lib/profile'
+import { capitalizeFirst } from '~/lib/text'
 
 /**
  * The address that owns nothing and matches nothing.
@@ -19,4 +21,10 @@ export function shortAddress(addr: string): string {
  */
 export function accountHref(address: string): string {
   return `${config.marketplaceUrl}/accounts/${address.toLowerCase()}`
+}
+
+/** A person's profile name, or their short address when they have none or it has not been read. */
+export function personName(address: string, profiles?: Map<string, ProfileAvatar>): string {
+  const name = profiles?.get(address.toLowerCase())?.name
+  return name ? capitalizeFirst(name) : shortAddress(address)
 }
