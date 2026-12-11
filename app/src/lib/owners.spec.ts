@@ -2,9 +2,78 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('~/config', () => ({ config: { marketplaceServerUrl: 'http://mps.test' } }))
 
-import { fetchTopOwners, TopOwnersReadError, TopOwnersUnavailableError } from '~/lib/owners'
+import {
+  fetchItemOwners,
+  fetchTopOwners,
+  ItemOwnersReadError,
+  TopOwnersReadError,
+  TopOwnersUnavailableError
+} from '~/lib/owners'
 
 const CREATOR = '0x1111111111111111111111111111111111111111'
+const CONTRACT = '0x2222222222222222222222222222222222222222'
+
+describe('when fetching the owners of an item', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  describe('and the server answers', () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: [{ issuedId: 3, ownerId: '0xa', tokenId: '30' }], total: 12 }), {
+          status: 200
+        })
+      )
+    })
+
+    it('should ask for the page ordered by copy number', async () => {
+      await fetchItemOwners(CONTRACT, '4', { orderDirection: 'desc', first: 5, skip: 10 })
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `http://mps.test/v1/owners?contractAddress=${CONTRACT}&itemId=4&sortBy=issuedId&orderDirection=desc&first=5&skip=10`
+      )
+    })
+
+    it('should return the owners with the copy number as a string, and the total', async () => {
+      const result = await fetchItemOwners(CONTRACT, '4', { orderDirection: 'asc', first: 5, skip: 0 })
+
+      expect(result).toEqual({ data: [{ issuedId: '3', ownerId: '0xa', tokenId: '30' }], total: 12 })
+    })
+  })
+
+  describe('and the server answers without a list', () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+    })
+
+    it('should return no owners', async () => {
+      await expect(fetchItemOwners(CONTRACT, '4', { orderDirection: 'asc', first: 5, skip: 0 })).resolves.toEqual({
+        data: [],
+        total: 0
+      })
+    })
+  })
+
+  describe('and the server fails', () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValueOnce(new Response('bad', { status: 400 }))
+    })
+
+    it('should throw a read error carrying the status', async () => {
+      await expect(fetchItemOwners(CONTRACT, '4', { orderDirection: 'asc', first: 5, skip: 0 })).rejects.toMatchObject(
+        Object.assign(new ItemOwnersReadError(400), { status: 400 })
+      )
+    })
+  })
+})
 
 describe('when fetching the top owners of a creator', () => {
   let fetchMock: ReturnType<typeof vi.fn>
