@@ -1506,6 +1506,8 @@ export const SkName = styled.span`
   border-radius: 6px;
 `
 
+// Its own space below too: the rails under it set none above themselves, and with a single page there is no
+// pager to hold the gap.
 export const Owners = styled(ItemOwners)`
-  margin-top: 40px;
+  margin: 40px 0;
 `
