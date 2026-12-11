@@ -1506,6 +1506,7 @@ export const SkName = styled.span`
   border-radius: 6px;
 `
 
+// The personal rail below sets no top margin of its own.
 export const Owners = styled(ItemOwners)`
-  margin-top: 40px;
+  margin: 40px 0;
 `
