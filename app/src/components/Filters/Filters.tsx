@@ -90,6 +90,7 @@ export function Filters({
   deals,
   onDeals,
   hideNames = false,
+  hideCategory = false,
   collections = false,
   onCollections
 }: {
@@ -114,6 +115,8 @@ export function Filters({
   // through to CategoryFilter so the creator storefront reuses this sidebar rather than growing a
   // second one.
   hideNames?: boolean
+  /** Leaves the Category section out, for a surface that fixes the category itself. */
+  hideCategory?: boolean
   collections?: boolean
   onCollections?: () => void
 }) {
@@ -191,25 +194,29 @@ export function Filters({
 
   return (
     <S.Root>
-      <FilterSection
-        title={t('assets.category')}
-        open={openCategory}
-        onToggle={() => setOpenCategory(o => !o)}
-        summary={categorySummary}
-        desktopStatic
-      >
-        <CategoryFilter
-          category={category}
-          subCategory={subCategory}
-          onCategory={onCategory}
-          onSub={onSub}
-          hideNames={hideNames}
-          collections={collections}
-          onCollections={onCollections}
-        />
-      </FilterSection>
+      {hideCategory ? null : (
+        <>
+          <FilterSection
+            title={t('assets.category')}
+            open={openCategory}
+            onToggle={() => setOpenCategory(o => !o)}
+            summary={categorySummary}
+            desktopStatic
+          >
+            <CategoryFilter
+              category={category}
+              subCategory={subCategory}
+              onCategory={onCategory}
+              onSub={onSub}
+              hideNames={hideNames}
+              collections={collections}
+              onCollections={onCollections}
+            />
+          </FilterSection>
 
-      <S.Divider />
+          <S.Divider />
+        </>
+      )}
 
       <FilterSection
         title={t('filter.price')}

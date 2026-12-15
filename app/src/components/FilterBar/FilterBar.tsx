@@ -52,6 +52,9 @@ export const DEALS_SORTS: { key: string; label: string; server: ShopSort }[] = [
   ...SORTS
 ]
 
+/** A page's on/off filter, drawn as a labelled switch beside Sort By. */
+export type ToolbarToggle = { label: string; on: boolean; onChange: (on: boolean) => void }
+
 /** An applied-filter chip: a label + the handler that removes just that filter. */
 export type FilterChip = { key: string; label: string; onRemove: () => void }
 
@@ -115,7 +118,8 @@ export function FilterBar({
   onClear,
   renderLeading,
   renderTrailing,
-  search
+  search,
+  toggle
 }: {
   sort: string
   onSort: (key: string) => void
@@ -150,6 +154,7 @@ export function FilterBar({
    * Pages that don't pass it are unchanged — nothing about the toolbar's layout is conditional on it.
    */
   search?: ReactNode
+  toggle?: ToolbarToggle
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const panel: PanelController = {
@@ -244,6 +249,19 @@ export function FilterBar({
 
         <S.Right>
           {search ? <S.Search>{search}</S.Search> : null}
+          {toggle ? (
+            <S.Toggle
+              type="button"
+              role="switch"
+              aria-checked={toggle.on}
+              data-on={toggle.on || undefined}
+              data-testid="toolbar-toggle"
+              onClick={() => toggle.onChange(!toggle.on)}
+            >
+              {toggle.label}
+              <S.ToggleTrack aria-hidden />
+            </S.Toggle>
+          ) : null}
           <Dropdown
             label={t('filterBar.sortBy')}
             ariaLabel={t('filterBar.sortBy')}

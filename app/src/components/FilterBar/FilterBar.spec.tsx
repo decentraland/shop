@@ -58,6 +58,35 @@ describe('FilterBar', () => {
     })
   })
 
+  describe('when a page passes an on/off filter', () => {
+    it('should draw it as a labelled switch that reports the flip', () => {
+      const onChange = vi.fn()
+      render(<FilterBar {...base} toggle={{ label: 'fireworks2026', on: false, onChange }} />)
+
+      const toggle = screen.getByRole('switch', { name: 'fireworks2026' })
+      expect(toggle.getAttribute('aria-checked')).toBe('false')
+      expect(toggle.hasAttribute('data-on')).toBe(false)
+      fireEvent.click(toggle)
+      expect(onChange).toHaveBeenCalledWith(true)
+    })
+
+    it('should mark it on, and report turning it off', () => {
+      const onChange = vi.fn()
+      render(<FilterBar {...base} toggle={{ label: 'fireworks2026', on: true, onChange }} />)
+
+      const toggle = screen.getByTestId('toolbar-toggle')
+      expect(toggle.getAttribute('aria-checked')).toBe('true')
+      expect(toggle.hasAttribute('data-on')).toBe(true)
+      fireEvent.click(toggle)
+      expect(onChange).toHaveBeenCalledWith(false)
+    })
+
+    it('should draw no switch when the page passes none', () => {
+      render(<FilterBar {...base} />)
+      expect(screen.queryByRole('switch')).toBeNull()
+    })
+  })
+
   describe('when the Sort panel is opened', () => {
     it('should call onSort and close the panel on selection', () => {
       const onSort = vi.fn()

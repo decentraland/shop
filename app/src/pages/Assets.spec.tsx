@@ -396,6 +396,45 @@ describe('Assets — the status a search runs under', () => {
  * identical to the ordinary grid. The properties below are the ones that reuse depends on, and each was a
  * trap before it was a prop.
  */
+describe('Assets — a page that fixes the category and adds its own toggle', () => {
+  it('asks for that category, leaves the Category section out and draws the toggle', async () => {
+    const onChange = vi.fn()
+    renderAssets('/items?category=wearable', {
+      lockCategory: 'emote',
+      toggle: { label: 'fireworks2026', on: true, onChange }
+    })
+
+    expect((await lastShopItemsCall())!.category).toBe('emote')
+    expect(screen.queryByRole('button', { name: /^Category/ })).toBeNull()
+    await userEvent.click(screen.getByRole('switch', { name: 'fireworks2026' }))
+    expect(onChange).toHaveBeenCalledWith(false)
+  })
+
+  it('ignores a sub-category left in the url, whose only control it hides', async () => {
+    renderAssets('/items?category=wearable&subCategory=Hat', { lockCategory: 'emote' })
+
+    const call = (await lastShopItemsCall())!
+    expect(call.category).toBe('emote')
+    expect(call.wearableCategories).toBeUndefined()
+  })
+
+  it('shows skeletons and asks for nothing while the set is still resolving', async () => {
+    renderAssets('/items', { contracts: [], itemIds: [], setPending: true })
+
+    expect(screen.getAllByTestId('browse-count-skeleton').length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('browse-empty')).toBeNull()
+    expect(fetchShopItems).not.toHaveBeenCalled()
+  })
+
+  it('shows the error, not an empty state, when the set could not be resolved', async () => {
+    renderAssets('/items', { contracts: [], itemIds: [], setFailed: true })
+
+    await screen.findByTestId('browse-error')
+    expect(screen.queryByTestId('browse-empty')).toBeNull()
+    expect(fetchShopItems).not.toHaveBeenCalled()
+  })
+})
+
 describe('Assets — pinned to a set of collections', () => {
   const A = '0xabc0000000000000000000000000000000000001'
   const B = '0xdef0000000000000000000000000000000000002'
@@ -445,6 +484,28 @@ describe('Assets — pinned to a set of collections', () => {
     await screen.findByTestId('browse-empty')
     expect(fetchShopItems).not.toHaveBeenCalled()
     expect(fetchCatalogItems).not.toHaveBeenCalled()
+  })
+
+  it('shows the empty state, not skeletons, when a loaded set narrows to none', async () => {
+    // A page's toggle can swap a loaded set for one nobody has entered yet. The disabled query keeps the
+    // previous answer as placeholder data, which used to hold the skeletons on screen for good.
+    vi.mocked(fetchShopItems).mockResolvedValue({ items: [], total: 5 })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const tree = (props: AssetsProps) => (
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/items']}>
+          <Assets {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(tree({ contracts: [A] }))
+    await waitFor(() => expect(screen.getByTestId('browse-count').textContent).toBe('5 Items'))
+
+    rerender(tree({ contracts: [], itemIds: [] }))
+
+    await screen.findByTestId('browse-empty')
+    expect(screen.getByTestId('browse-count').textContent).toBe('0 Items')
+    expect(fetchShopItems).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the buyable grid when the reader searches', async () => {
