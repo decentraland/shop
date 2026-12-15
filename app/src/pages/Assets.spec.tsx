@@ -409,6 +409,30 @@ describe('Assets — a page that fixes the category and adds its own toggle', ()
     await userEvent.click(screen.getByRole('switch', { name: 'fireworks2026' }))
     expect(onChange).toHaveBeenCalledWith(false)
   })
+
+  it('ignores a sub-category left in the url, whose only control it hides', async () => {
+    renderAssets('/items?category=wearable&subCategory=Hat', { lockCategory: 'emote' })
+
+    const call = (await lastShopItemsCall())!
+    expect(call.category).toBe('emote')
+    expect(call.wearableCategories).toBeUndefined()
+  })
+
+  it('shows skeletons and asks for nothing while the set is still resolving', async () => {
+    renderAssets('/items', { contracts: [], itemIds: [], setPending: true })
+
+    expect(screen.getAllByTestId('browse-count-skeleton').length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('browse-empty')).toBeNull()
+    expect(fetchShopItems).not.toHaveBeenCalled()
+  })
+
+  it('shows the error, not an empty state, when the set could not be resolved', async () => {
+    renderAssets('/items', { contracts: [], itemIds: [], setFailed: true })
+
+    await screen.findByTestId('browse-error')
+    expect(screen.queryByTestId('browse-empty')).toBeNull()
+    expect(fetchShopItems).not.toHaveBeenCalled()
+  })
 })
 
 describe('Assets — pinned to a set of collections', () => {

@@ -55,7 +55,7 @@ export function Event() {
     if (gone) navigate('/items', { replace: true })
   }, [gone, navigate])
 
-  if (!running || running.contractsPending || (contestOn && entries.isPending)) {
+  if (!running || running.contractsPending) {
     return (
       <div className="page-loading" aria-busy="true">
         <span className="spinner" aria-hidden />
@@ -73,6 +73,10 @@ export function Event() {
         hideNames
         lockStatus="on_sale"
         lockCategory={contestOn ? contest.category : undefined}
+        // Inside the grid rather than an early return: the switch stays mounted, and with it focus and any
+        // open drawer. A failed lookup is an error, never an empty contest.
+        setPending={contestOn && entries.isPending}
+        setFailed={contestOn && entries.isError}
         toggle={
           contest
             ? {

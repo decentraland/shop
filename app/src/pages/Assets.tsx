@@ -91,10 +91,17 @@ export type AssetsProps = {
   seo?: SeoInput
   /** Pins Status, so a search cannot swap the buyable grid for the view-only one. */
   lockStatus?: FilterStatus
-  /** Pins Category, and leaves the sidebar's Category section out with it. */
+  /**
+   * Pins Category, and leaves the sidebar's Category section out with it. A sub-category in the URL is
+   * ignored too: its only control is in that section.
+   */
   lockCategory?: string
   /** A page's own on/off filter, drawn beside Sort By. */
   toggle?: ToolbarToggle
+  /** The caller's set is still resolving: the grid shows skeletons and asks for nothing. */
+  setPending?: boolean
+  /** The caller's set could not be resolved: the grid shows its error, not an empty state. */
+  setFailed?: boolean
 }
 
 export function Assets({
@@ -104,7 +111,9 @@ export function Assets({
   seo,
   lockStatus,
   lockCategory,
-  toggle
+  toggle,
+  setPending = false,
+  setFailed = false
 }: AssetsProps = {}) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -147,7 +156,8 @@ export function Assets({
     [defaultStatus, dealsRequested, q]
   )
   const [filterState, setFilters] = useUrlFilters(filterDefaults)
-  const { subCategory, rarities, priceMin, priceMax, smart, sort } = filterState
+  const { rarities, priceMin, priceMax, smart, sort } = filterState
+  const subCategory = lockCategory ? null : filterState.subCategory
   // Read through the flag rather than straight off the URL: `?deals=true` typed by hand must not reach the
   // query either.
   const deals = creatorSalesEnabled && filterState.deals
@@ -258,7 +268,7 @@ export function Assets({
     // absent collection filter as "no filter", so a request carrying an empty set would come back as the
     // entire catalogue and be rendered as if it were the event. Fail closed here, and the grid shows its
     // empty state instead.
-    { enabled: category !== 'names' && !selectsNothing && !dealsNotForSale }
+    { enabled: category !== 'names' && !selectsNothing && !dealsNotForSale && !setPending && !setFailed }
   )
   // Deals with Not for Sale shares the on-sale query's cache key (Status is not part of it), so switching off
   // the query alone would keep the deals already on screen. The result is cut here instead. The same goes for
@@ -275,8 +285,16 @@ export function Assets({
     isFetchNextPageError,
     fetchNextPage
   } =
-    dealsNotForSale || selectsNothing
-      ? { ...grid, items: [], total: 0, isLoading: false, isPlaceholderData: false, error: null, hasNextPage: false }
+    dealsNotForSale || selectsNothing || setPending || setFailed
+      ? {
+          ...grid,
+          items: [],
+          total: 0,
+          isLoading: setPending,
+          isPlaceholderData: false,
+          error: setFailed ? new Error('the set could not be resolved') : null,
+          hasNextPage: false
+        }
       : grid
   const resultCount = total
 
