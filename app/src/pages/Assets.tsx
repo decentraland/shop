@@ -12,7 +12,15 @@ import { useManaRate } from '~/hooks/useManaRate'
 import { AssetCard } from '~/components/AssetCard'
 import { Filters, type FilterStatus } from '~/components/Filters'
 import { CATEGORIES } from '~/components/CategoryFilter'
-import { FilterBar, DEALS_SORTS, type FilterChip, RARITIES, RELEVANCE_SORT, SORTS } from '~/components/FilterBar'
+import {
+  FilterBar,
+  DEALS_SORTS,
+  type FilterChip,
+  RARITIES,
+  RELEVANCE_SORT,
+  SORTS,
+  type ToolbarToggle
+} from '~/components/FilterBar'
 import { SkeletonCards } from '~/components/SkeletonCards'
 import { listingKey } from '~/lib/listingKey'
 import { LoadMore } from '~/components/LoadMore'
@@ -83,9 +91,21 @@ export type AssetsProps = {
   seo?: SeoInput
   /** Pins Status, so a search cannot swap the buyable grid for the view-only one. */
   lockStatus?: FilterStatus
+  /** Pins Category, and leaves the sidebar's Category section out with it. */
+  lockCategory?: string
+  /** A page's own on/off filter, drawn beside Sort By. */
+  toggle?: ToolbarToggle
 }
 
-export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus }: AssetsProps = {}) {
+export function Assets({
+  contracts,
+  itemIds,
+  hideNames = false,
+  seo,
+  lockStatus,
+  lockCategory,
+  toggle
+}: AssetsProps = {}) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const q = (searchParams.get('q') ?? '').trim().toLowerCase()
@@ -135,7 +155,7 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
   // is user-editable: without this, `?category=names` renders the NAMEs page inside a surface whose filter
   // panel never offered it.
   const offered = CATEGORIES.map(c => c.key).filter(key => !(hideNames && key === 'names'))
-  const category = offered.includes(filterState.category) ? filterState.category : 'all'
+  const category = lockCategory ?? (offered.includes(filterState.category) ? filterState.category : 'all')
   // Validated on read: the URL is user-editable, and an unknown status must not reach the query.
   // `lockStatus` wins outright. Without it a search flips the default to 'all' (see defaultStatusFor),
   // which swaps the buyable unified grid for the view-only catalogue one — fine while browsing the whole
@@ -241,7 +261,9 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
     { enabled: category !== 'names' && !selectsNothing && !dealsNotForSale }
   )
   // Deals with Not for Sale shares the on-sale query's cache key (Status is not part of it), so switching off
-  // the query alone would keep the deals already on screen. The result is cut here instead.
+  // the query alone would keep the deals already on screen. The result is cut here instead. The same goes for
+  // a set that comes to resolve to nothing after a grid has loaded (a page's toggle narrowing it): the
+  // disabled query would hold the previous cards as placeholders, skeletons forever.
   const {
     items,
     total,
@@ -252,9 +274,10 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage
-  } = dealsNotForSale
-    ? { ...grid, items: [], total: 0, isLoading: false, isPlaceholderData: false, error: null, hasNextPage: false }
-    : grid
+  } =
+    dealsNotForSale || selectsNothing
+      ? { ...grid, items: [], total: 0, isLoading: false, isPlaceholderData: false, error: null, hasNextPage: false }
+      : grid
   const resultCount = total
 
   // The live market rate powers the legacy cards' fluctuating credit prices. If the oracle is
@@ -403,6 +426,7 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
                 status={status}
                 onStatus={setStatus}
                 hideNames={hideNames}
+                hideCategory={!!lockCategory}
                 smart={smart}
                 onSmart={v => setFilters({ smart: v })}
                 deals={deals}
@@ -437,6 +461,7 @@ export function Assets({ contracts, itemIds, hideNames = false, seo, lockStatus 
               onOpenFilters={() => setFiltersOpen(true)}
               chips={chips}
               onClearChips={clearFilters}
+              toggle={toggle}
             />
 
             {/* Legacy (market-priced) cards follow the live rate; if the oracle is down, Buy Now is paused.

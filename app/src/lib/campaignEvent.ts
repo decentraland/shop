@@ -1,5 +1,15 @@
 import type { CampaignTheme } from '~/lib/campaignTheme'
 
+/** A contest inside the event: a switch on its page that narrows the grid to the contest's entries. */
+export type EventContest = {
+  /** i18n key for the switch's label. */
+  labelKey: string
+  /** The builder tag creators put on the collections they enter. */
+  tag: string
+  /** The one category the contest is about. */
+  category: string
+}
+
 export type ThemeEvent = {
   /** i18n key for the event's name: its nav tab, its rail, its page title and its badge on cards. */
   labelKey: string
@@ -9,6 +19,7 @@ export type ThemeEvent = {
   collections: string[]
   /** Loose items, as `<contract>-<itemId>` with a lowercased contract. */
   items: string[]
+  contest?: EventContest
 }
 
 /**
@@ -36,7 +47,8 @@ const THEME_EVENTS: Partial<Record<CampaignTheme, ThemeEvent>> = {
       '0x10a078868e6d8c21e1eb40d99ed0fae88dddaacb-0', // Xmas Deer
       '0x10a078868e6d8c21e1eb40d99ed0fae88dddaacb-2', // Xmas White Deer
       '0xe1e22e48719342ab746841b21dac98d4a8c13496-2' // Santa Wings
-    ]
+    ],
+    contest: { labelKey: 'campaign.fireworksContest', tag: 'fireworks2026', category: 'emote' }
   }
 }
 

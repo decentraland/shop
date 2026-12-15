@@ -1,7 +1,7 @@
 import { useCampaign } from '~/hooks/useCampaign'
 import { useCampaignContracts } from '~/hooks/useCampaignContracts'
 import { useCampaignTheme } from '~/hooks/useCampaignTheme'
-import { campaignThemeEvent } from '~/lib/campaignEvent'
+import { campaignThemeEvent, type EventContest } from '~/lib/campaignEvent'
 import { localized, toContentfulLocale } from '~/lib/contentful'
 import { t } from '~/intl/i18n'
 import { useLocale } from '~/store/locale'
@@ -15,6 +15,8 @@ export type RunningCampaign = {
   items: string[]
   /** The collection lookup is still in flight, so an empty `contracts` is not an answer yet. */
   contractsPending: boolean
+  /** A contest inside the event, which only a theme's own event ships. */
+  contest: EventContest | null
 }
 
 const NO_TAGS: string[] = []
@@ -50,11 +52,17 @@ export function useRunningCampaign(): RunningCampaign | null {
   )
 
   if (themeEvent) {
-    return { label: t(themeEvent.labelKey), contracts, items: themeEvent.items, contractsPending }
+    return {
+      label: t(themeEvent.labelKey),
+      contracts,
+      items: themeEvent.items,
+      contractsPending,
+      contest: themeEvent.contest ?? null
+    }
   }
 
   if (!campaign?.mainTag) return null
 
   const label = localized(campaign.tabName, toContentfulLocale(locale))?.trim()
-  return label ? { label, contracts, items: campaign.items, contractsPending } : null
+  return label ? { label, contracts, items: campaign.items, contractsPending, contest: null } : null
 }
