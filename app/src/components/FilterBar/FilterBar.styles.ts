@@ -260,3 +260,65 @@ export const Scrim = styled.div`
   inset: 0;
   z-index: 34;
 `
+
+// A page's on/off filter beside Sort By: the label, then a small switch whose knob slides right when on.
+export const Toggle = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: ${colors.softWhite};
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.43;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid ${colors.softWhite};
+    outline-offset: 2px;
+    border-radius: ${radius.btn};
+  }
+`
+
+export const ToggleTrack = styled.span`
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: ${colors.gray0};
+  transition: background 0.15s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: ${colors.softWhite};
+    transition: transform 0.15s ease;
+  }
+
+  [data-on] > & {
+    background: ${colors.dclRed};
+  }
+
+  [data-on] > &::after {
+    transform: translateX(14px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::after {
+      transition: none;
+    }
+  }
+`

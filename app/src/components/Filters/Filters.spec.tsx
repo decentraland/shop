@@ -21,6 +21,19 @@ const base: ComponentProps<typeof Filters> = {
 }
 
 describe('Filters', () => {
+  describe('when the surface fixes the category itself', () => {
+    it('should leave the Category section out and keep the rest', () => {
+      render(<Filters {...base} hideCategory />)
+      expect(screen.queryByRole('button', { name: /^Category/ })).toBeNull()
+      expect(screen.getByRole('radio', { name: /On Sale/ })).toBeTruthy()
+    })
+
+    it('should keep the Category section otherwise', () => {
+      render(<Filters {...base} />)
+      expect(screen.getByRole('button', { name: /^Category/ })).toBeTruthy()
+    })
+  })
+
   describe('when the Status filter is rendered', () => {
     it('should show All / On Sale / Not for Sale with the current status selected', () => {
       render(<Filters {...base} status="all" />)

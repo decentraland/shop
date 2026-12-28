@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useCampaign, useCampaignFlag } from '~/hooks/useCampaign'
+import { useCampaignContracts } from '~/hooks/useCampaignContracts'
 import { useRunningCampaign } from '~/hooks/useRunningCampaign'
 import { Assets } from '~/pages/Assets'
 import { CampaignBanner } from '~/components/CampaignBanner'
@@ -28,12 +29,23 @@ import { t } from '~/intl/i18n'
  */
 // The slot the Marketplace uses above its own campaign grid.
 const CAMPAIGN_BANNER_SLOT = 'marketplaceCampaignCollectiblesBanner'
+// The URL key that keeps the contest switch on across a refresh or a shared link.
+const CONTEST_PARAM = 'contest'
+const NO_TAGS: string[] = []
+const NO_ITEMS: string[] = []
 
 export function Event() {
   const navigate = useNavigate()
   const running = useRunningCampaign()
   const { isPending: flagPending } = useCampaignFlag()
   const { isPending: campaignPending } = useCampaign()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const contest = running?.contest ?? null
+  // The contest's entries are the collections creators tagged for it, in its one category: the event's own
+  // collections and loose items are left out while the switch is on.
+  const contestOn = !!contest && searchParams.get(CONTEST_PARAM) === 'true'
+  // Read as soon as the event has a contest, not when the switch turns on, so turning it on doesn't wait.
+  const entries = useCampaignContracts(contest ? [contest.tag] : NO_TAGS)
 
   // Only once both answers are in: the flag, which can bring an event of its own, and the CMS. Bouncing on a
   // half answer would send every visitor off the page on a cold load.
@@ -56,10 +68,33 @@ export function Event() {
       {/* The same slot the Marketplace puts above its own campaign grid, so the two stay in step. */}
       <CampaignBanner slot={CAMPAIGN_BANNER_SLOT} />
       <Assets
-        contracts={running.contracts}
-        itemIds={running.items}
+        contracts={contestOn ? entries.contracts : running.contracts}
+        itemIds={contestOn ? NO_ITEMS : running.items}
         hideNames
         lockStatus="on_sale"
+        lockCategory={contestOn ? contest.category : undefined}
+        // Inside the grid rather than an early return: the switch stays mounted, and with it focus and any
+        // open drawer. A failed lookup is an error, never an empty contest.
+        setPending={contestOn && entries.isPending}
+        setFailed={contestOn && entries.isError}
+        toggle={
+          contest
+            ? {
+                label: t(contest.labelKey),
+                on: contestOn,
+                onChange: on =>
+                  setSearchParams(
+                    current => {
+                      const next = new URLSearchParams(current)
+                      if (on) next.set(CONTEST_PARAM, 'true')
+                      else next.delete(CONTEST_PARAM)
+                      return next
+                    },
+                    { replace: true }
+                  )
+              }
+            : undefined
+        }
         seo={{
           title: running.label,
           description: t('seo.collectibles.description'),
